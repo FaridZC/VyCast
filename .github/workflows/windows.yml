@@ -1,11 +1,18 @@
 name: Windows
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   build:
     runs-on: windows-2022
     timeout-minutes: 40
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+      artifact_sha: ${{ steps.package.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
@@ -51,7 +58,31 @@ jobs:
       - name: Compile, test and package
         run: ./build-windows.ps1
       - uses: actions/upload-artifact@v4
+        id: package
         with:
           name: VyCast-Windows-x64
           path: dist/
           if-no-files-found: error
+
+  preview:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    concurrency:
+      group: vycast-windows-preview
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: Publicar versión de prueba en GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact_id }}
+          ARTIFACT_SHA: ${{ needs.build.outputs.artifact_sha }}
+        run: bash tools/publish-preview.sh

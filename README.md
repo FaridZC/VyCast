@@ -8,8 +8,8 @@ Duplica un Android por USB o un iPhone/iPad por AirPlay. Graba la sesión en el 
 
 ## Instalar
 
-1. Abre [Windows en GitHub Actions](https://github.com/FaridZC/VyCast/actions/workflows/windows.yml) con tu sesión de GitHub y elige una compilación correcta de 0.2.
-2. Descarga **VyCast-Windows-x64** en Artifacts. Extrae todo el ZIP en una carpeta nueva y abre **VyCast.exe**. Conserva las carpetas android y airplay junto al ejecutable. El programa aún no lleva firma digital.
+1. [Descarga la última prueba de VyCast para Windows x64](https://github.com/FaridZC/VyCast/releases/download/preview/VyCast-Windows-x64.zip). Es un enlace público y se mantiene entre compilaciones.
+2. Extrae todo el ZIP en una carpeta nueva y abre **VyCast.exe**. Conserva las carpetas android y airplay junto al ejecutable. El programa aún no lleva firma digital.
 3. Para comprobar imagen, sonido y grabación sin un móvil, pulsa **Ver demo**. En el reproductor, Ctrl+R inicia o termina un MKV, Ctrl+S guarda un PNG, F11 alterna pantalla completa. Los atajos corresponden al reproductor de escritorio.
 
 ## Android · USB
@@ -36,6 +36,10 @@ Esta vía usa el emisor AirPlay del sistema. No instala nada en iOS. No ofrece U
 La grabación de un móvil se elige **antes** de conectar y dura toda la sesión. Se guardan los paquetes recibidos sin pedir una segunda codificación al móvil. El teléfono consume recursos al capturar y transmitir. Cerrar un proceso a la fuerza o quedarse sin espacio puede dañar un archivo.
 
 Los resultados aparecen en **Archivos** y en Vídeos/VyCast. En **Configuración** puedes cambiar la carpeta y elegir 1080p o 720p, 60 o 30 FPS, audio, control y tasa de bits de Android. Los cambios se aplican al abrir una sesión nueva. AirPlay recibe una solicitud de resolución y FPS. Android conserva la proporción y usa como objetivo el lado corto de la pantalla, por ejemplo 1080 × 2400. La imagen estática puede producir pocos cuadros por segundo.
+
+## Publicación de pruebas
+
+Tras compilar y superar las pruebas de Windows en `main`, GitHub Actions actualiza una única [versión preliminar](https://github.com/FaridZC/VyCast/releases/tag/preview). Su descripción incluye la compilación, el commit y la suma SHA-256 del ZIP. Las solicitudes de cambios y las ramas de trabajo solo generan artefactos de Actions. Las versiones estables se publican aparte.
 
 ## Desarrollo
 
