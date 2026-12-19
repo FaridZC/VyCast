@@ -1,0 +1,20 @@
+# Run in PowerShell 7. Qt, ffmpeg (with libx264), ffprobe and Python must be on PATH.
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+Set-Location $PSScriptRoot
+New-Item -ItemType Directory -Force deps, dist | Out-Null
+$bundle = 'ffmpeg-master-latest-win64-lgpl-shared'
+if (!(Test-Path "deps/$bundle/lib/avcodec.lib")) {
+    Invoke-WebRequest "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/$bundle.zip" -OutFile deps/ffmpeg.zip
+    Expand-Archive deps/ffmpeg.zip -DestinationPath deps -Force
+}
+$sdk = (Resolve-Path "deps/$bundle").Path
+cmake -S . -B build -A x64 "-DFFMPEG_ROOT=$sdk" "-DCMAKE_PREFIX_PATH=$(qmake -query QT_INSTALL_PREFIX)"
+cmake --build build --config Release --parallel
+Copy-Item build/Release/VyCast.exe dist/
+windeployqt --release --compiler-runtime --no-translations dist/VyCast.exe
+Copy-Item "$sdk/bin/*.dll" dist/
+Copy-Item "$sdk/LICENSE*" dist/
+Copy-Item README.md dist/
+ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=60 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 30 -c:v libx264 -preset veryfast -bf 0 -g 30 -c:a aac dist/demo.mkv
+python tests/smoke.py dist/VyCast.exe

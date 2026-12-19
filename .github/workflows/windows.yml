@@ -1,0 +1,25 @@
+name: Windows
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          modules: qtmultimedia
+          cache: true
+      - name: Install FFmpeg tools for test generation
+        run: choco install ffmpeg -y --no-progress
+      - name: Compile, test and package
+        run: ./build-windows.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VyCast-Windows-x64
+          path: dist/
+          if-no-files-found: error
