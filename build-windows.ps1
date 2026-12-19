@@ -16,5 +16,6 @@ windeployqt --release --compiler-runtime --no-translations dist/VyCast.exe
 Copy-Item "$sdk/bin/*.dll" dist/
 Copy-Item "$sdk/LICENSE*" dist/
 Copy-Item README.md dist/
-ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=60 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 30 -c:v libx264 -preset veryfast -bf 0 -g 30 -c:a aac dist/demo.mkv
+ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1920x1080:rate=60 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 30 -c:v libx264 -preset veryfast -bf 0 -g 30 -c:a aac dist/demo.mkv
 python tests/smoke.py dist/VyCast.exe
+./tools/mobile.ps1
