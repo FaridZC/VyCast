@@ -4,6 +4,8 @@ Duplica un Android por USB o un iPhone/iPad por AirPlay. Graba la sesión en el 
 
 **Versión de prueba.** La integración necesita validación en dispositivos físicos. La demo es 1920 × 1080 a 60 FPS. La resolución y la frecuencia reales del móvil dependen de su pantalla, codificador, contenido, red y PC. La app no genera fotogramas artificiales.
 
+![Inicio de VyCast con Android por USB y iPhone o iPad por AirPlay](docs/inicio.png)
+
 ## Instalar
 
 1. Abre [Windows en GitHub Actions](https://github.com/FaridZC/VyCast/actions/workflows/windows.yml) con tu sesión de GitHub y elige una compilación correcta de 0.2.
