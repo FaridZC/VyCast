@@ -45,6 +45,8 @@ def verify(name, live=False):
             if process.poll() is None:
                 process.kill()
     assert png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert png.read_bytes()[16:24] == bytes.fromhex("0000078000000438")  # 1920 x 1080
+    assert len(packets(out, "v")) == 120
     for kind in ("v", "a"):
         expected = packets(source, kind)
         actual = packets(out, kind)
@@ -61,9 +63,9 @@ with tempfile.TemporaryDirectory() as work:
     root = Path(work)
     source = root / "test.mkv"
     subprocess.run([
-        "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=60",
+        "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=1920x1080:r=60",
         "-f", "lavfi", "-i", "sine=sample_rate=48000", "-t", "2", "-c:v", "libx264",
-        "-g", "30", "-bf", "0", "-c:a", "aac", source,
+        "-preset", "veryfast", "-g", "30", "-bf", "0", "-c:a", "aac", source,
     ], check=True)
     verify("vídeo local")
     verify("tcp", live=True)

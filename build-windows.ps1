@@ -11,11 +11,19 @@ if (!(Test-Path "deps/$bundle/lib/avcodec.lib")) {
 $sdk = (Resolve-Path "deps/$bundle").Path
 cmake -S . -B build -A x64 "-DFFMPEG_ROOT=$sdk" "-DCMAKE_PREFIX_PATH=$(qmake -query QT_INSTALL_PREFIX)"
 cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
 Copy-Item build/Release/VyCast.exe dist/
 windeployqt --release --compiler-runtime --no-translations dist/VyCast.exe
 Copy-Item "$sdk/bin/*.dll" dist/
 Copy-Item "$sdk/LICENSE*" dist/
-Copy-Item README.md dist/
+Copy-Item README.md, THIRD_PARTY.md, CHANGELOG.md dist/
+# Carry the x64 runtime when building outside a Visual Studio developer shell.
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+if (Test-Path $vswhere) {
+    $vs = & $vswhere -latest -products '*' -property installationPath
+    $crt = Get-Item "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" | Sort-Object FullName | Select-Object -Last 1
+    if ($crt) { Copy-Item "$($crt.FullName)/*.dll" dist/ -Force }
+}
 ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1920x1080:rate=60 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 30 -c:v libx264 -preset veryfast -bf 0 -g 30 -c:a aac dist/demo.mkv
 python tests/smoke.py dist/VyCast.exe
 ./tools/mobile.ps1

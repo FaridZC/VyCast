@@ -1,31 +1,50 @@
-# VyCast
+# VyCast 0.2 · Windows x64
 
-Receptor de escritorio para Windows 10/11 x64. El objetivo es visualizar la pantalla de un iPhone o iPad y grabar en el PC los mismos paquetes que llegan para la vista previa.
+Duplica un Android por USB o un iPhone/iPad por AirPlay. Graba la sesión en el PC. El inicio permite elegir el dispositivo, abrir grabaciones y configurar la calidad. La pantalla del móvil se abre en una ventana independiente.
 
-**Prototipo 0.1** · La fuente de prueba es un vídeo local o una transmisión Matroska por TCP en el mismo PC. Todavía no hay conexión directa a iOS, AirPlay, USB ni control remoto. Los 60 FPS de la señal de prueba no garantizan ese rendimiento en un dispositivo real.
+**Versión de prueba.** La integración necesita validación en dispositivos físicos. La demo es 1920 × 1080 a 60 FPS. La resolución y la frecuencia reales del móvil dependen de su pantalla, codificador, contenido, red y PC. La app no genera fotogramas artificiales.
 
-## Probar en Windows
+## Instalar
 
-1. Descarga el artefacto **VyCast-Windows-x64** de una compilación correcta en [Actions](https://github.com/FaridZC/VyCast/actions). Descomprime la carpeta completa y abre `VyCast.exe`.
-2. Pulsa **Demo**. Verás un patrón de movimiento con tono de prueba. También puedes abrir tu propio MKV con vídeo H.264 y audio AAC opcional.
-3. Pulsa **Grabar** (Ctrl+R), espera unos segundos y vuelve a pulsarlo. El archivo MKV empieza en el siguiente fotograma clave. **Captura** (Ctrl+S) guarda el fotograma original en PNG. **Carpeta** abre el directorio de resultados en Vídeos/VyCast.
-4. Usa F11 para entrar o salir de pantalla completa. El botón de silencio solo afecta a la escucha local.
+1. Abre [Windows en GitHub Actions](https://github.com/FaridZC/VyCast/actions/workflows/windows.yml) con tu sesión de GitHub y elige una compilación correcta de 0.2.
+2. Descarga **VyCast-Windows-x64** en Artifacts. Extrae todo el ZIP en una carpeta nueva y abre **VyCast.exe**. Conserva las carpetas android y airplay junto al ejecutable. El programa aún no lleva firma digital.
+3. Para comprobar imagen, sonido y grabación sin un móvil, pulsa **Ver demo**. En el reproductor, Ctrl+R inicia o termina un MKV, Ctrl+S guarda un PNG, F11 alterna pantalla completa. Los atajos corresponden al reproductor de escritorio.
 
-Para probar el receptor en directo, pulsa **Escuchar** y ejecuta en el mismo PC con FFmpeg instalado:
+## Android · USB
 
-```sh
-ffmpeg -re -stream_loop -1 -i demo.mkv -c copy -cluster_time_limit 100 -f matroska tcp://127.0.0.1:47832
-```
+1. Activa las opciones de desarrollador (siete toques en Número de compilación) y **Depuración USB**. Conecta un solo Android con un cable de datos. Desbloquéalo.
+2. Elige **Android** en VyCast. Comprueba que reconoces el PC antes de aceptar el aviso de autorización del teléfono. Pulsa **Volver a buscar** si hace falta.
+3. Marca la opción de grabar si quieres un MKV y pulsa **Duplicar pantalla**. Para terminar, cierra la ventana de Android. Usa el teclado y el ratón en esa ventana. El audio requiere Android 11 o posterior y puede estar restringido por la app.
+4. En **Archivos**, envía un archivo a Download o elige un archivo de esa carpeta para copiarlo al PC. Los envíos reciben un prefijo único para evitar sobrescrituras. Con el control activo también puedes soltar archivos sobre la ventana de scrcpy (los APK se tratan como instalaciones, solo usa software de confianza).
+5. Cuando termines, desactiva la depuración USB si ya no la necesitas. ADB da al PC autorizado acceso amplio al teléfono.
 
-Se acepta una conexión local por sesión. Solo usa fuentes de confianza. El puerto está limitado al equipo local y no hay autenticación. Detén la sesión antes de cambiar de fuente.
+Si Windows no detecta el móvil, prueba otro cable, el modo de transferencia de archivos y el [controlador del fabricante](https://developer.android.com/studio/run/oem-usb). Si el móvil rechaza el formato, prueba 720p, 30 FPS y sin audio en Configuración. Algunos fabricantes limitan la inyección de eventos.
+
+## iPhone y iPad · AirPlay
+
+1. Conecta el PC y el dispositivo a la misma red privada de confianza. Elige **iPhone o iPad**, marca la grabación si quieres MP4 y pulsa **Activar AirPlay**.
+2. Si Windows solicita acceso a la red para uxplay.exe, permite solo redes privadas. No desactives el firewall. La detección utiliza mDNS. Evita VPN, redes de invitados o puntos de acceso con aislamiento entre clientes.
+3. Abre **Centro de control → Duplicar pantalla → VyCast**. Introduce el código que aparece en el PC si se solicita. No compartas ese código.
+4. Para finalizar el archivo, primero pulsa **Detener duplicación** en iOS. Después pulsa **Desactivar AirPlay** en VyCast. Mientras el receptor esté activo puede aceptar más conexiones.
+
+Esta vía usa el emisor AirPlay del sistema. No instala nada en iOS. No ofrece USB, control remoto ni exploración de archivos de iOS. El contenido protegido puede verse en negro. Para la salida de vídeo se necesita Direct3D 11 y para el sonido un dispositivo de audio de Windows.
+
+## Grabaciones y calidad
+
+La grabación de un móvil se elige **antes** de conectar y dura toda la sesión. Se guardan los paquetes recibidos sin pedir una segunda codificación al móvil. El teléfono consume recursos al capturar y transmitir. Cerrar un proceso a la fuerza o quedarse sin espacio puede dañar un archivo.
+
+Los resultados aparecen en **Archivos** y en Vídeos/VyCast. En **Configuración** puedes cambiar la carpeta y elegir 1080p o 720p, 60 o 30 FPS, audio, control y tasa de bits de Android. Los cambios se aplican al abrir una sesión nueva. AirPlay recibe una solicitud de resolución y FPS. Android conserva la proporción y usa como objetivo el lado corto de la pantalla, por ejemplo 1080 × 2400. La imagen estática puede producir pocos cuadros por segundo.
 
 ## Desarrollo
 
-C++20, CMake 3.24+, Qt 6.8 (Widgets y Multimedia), FFmpeg compartido con cabeceras e import libraries. En una consola de desarrollador de Visual Studio 2022 x64 con Qt en PATH:
+C++20, Visual Studio 2022 x64, CMake 3.24+, Qt 6.8 Widgets y Multimedia, FFmpeg compartido. Para compilar el programa con Qt en PATH:
 
 ```powershell
 cmake -S . -B build -DFFMPEG_ROOT=C:/ffmpeg -DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/msvc2022_64
 cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
 ```
 
-Coloca los DLL de FFmpeg en PATH. El flujo de Windows describe cómo generar la demo, probar y empaquetar. Para las pruebas se necesitan Python 3, ffprobe y ffmpeg con libx264. Consulta [la arquitectura](ARCHITECTURE.md) y [los próximos hitos](ROADMAP.md).
+La distribución completa se genera con [.github/workflows/windows.yml](.github/workflows/windows.yml). Primero ejecuta tools/airplay.sh en MSYS2 UCRT64 con los paquetes enumerados allí. Después ejecuta build-windows.ps1 en PowerShell 7 con Qt, ffmpeg con libx264, ffprobe y Python 3 en PATH. Usa una carpeta de compilación limpia.
+
+Consulta [arquitectura y pruebas](ARCHITECTURE.md), [componentes externos](THIRD_PARTY.md) y [próximos hitos](ROADMAP.md).

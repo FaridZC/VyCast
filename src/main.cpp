@@ -1,4 +1,5 @@
 #include "receiver.h"
+#include "home.h"
 #include <QFile>
 #include <QApplication>
 #include <QAudioSink>
@@ -49,7 +50,7 @@ class Window : public QWidget {
     QTimer timer;
     QElapsedTimer elapsed;
     int frames = 0;
-    const QString target = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation) + "/VyCast";
+    const QString target = libraryPath();
 
     QString path(QString extension) {
         QDir().mkpath(target);
@@ -140,8 +141,8 @@ class Window : public QWidget {
     }
 
 public:
-    Window() {
-        setWindowTitle("VyCast");
+    explicit Window(const QString& source) {
+        setWindowTitle("VyCast · Reproductor");
         resize(1000, 670);
         setStyleSheet(R"(
             QWidget { background:#121824; color:#e7ecf6; font:14px "Segoe UI"; }
@@ -219,6 +220,7 @@ public:
         connect(&timer, &QTimer::timeout, this, &Window::tick);
         timer.setTimerType(Qt::PreciseTimer);
         timer.start(8);
+        if (!source.isNull()) begin(source);
     }
 };
 
@@ -232,7 +234,14 @@ int main(int argc, char** argv) {
         if (!receiver.message.isEmpty() || receiver.activeFile.isEmpty()) return 3;
         return receiver.frame.save(args[4]) ? 0 : 4;
     }
-    Window window;
+    app.setOrganizationName("VyCast");
+    app.setApplicationName("VyCast");
+    app.setApplicationVersion("0.2.0");
+    Home window([](const QString& source) {
+        auto player = new Window(source);
+        player->setAttribute(Qt::WA_DeleteOnClose);
+        player->show();
+    });
     window.show();
     return app.exec();
 }
