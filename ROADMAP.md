@@ -31,6 +31,13 @@ Una casilla marcada indica que el trabajo descrito está hecho. Las pruebas con 
 - [x] Verificar perfiles, cálculo de carga y lectura de muestras en Rust. Probar el visor con datos simulados.
 - [ ] Confirmar botones, teclado y liberación del puntero en el Redmi con SDK y UHID. Comprobar el Huawei de nuevo y contrastar las lecturas con el dispositivo.
 
+### 0.3.2 · AirPlay y tamaño del paquete
+
+- [x] Corregir el cierre 0xc000001d de UxPlay por instrucciones de CPU y verificar el arranque desde VyCast en Windows.
+- [x] Agregar diagnóstico visible, modo compatible y un reintento controlado por Rust.
+- [x] Reducir el ZIP de 212,7 a 168,3 MiB manteniendo la demo a 1920 × 1080 y 60 FPS.
+- [ ] Validar la duplicación con iPhone físico en el equipo donde se comunicó el cierre.
+
 ## Prioridades de 0.3
 
 El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control a la izquierda. La lista ordena el trabajo propuesto. Cada entrega puede cubrir solo una parte.
@@ -256,6 +263,6 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 | Plan de 0.3 | Maquetas aprobadas y seguimiento consolidado | Implementar el rediseño y medirlo |
 | 0.3 · Primera entrega | Núcleo Rust parcial, interfaz, visor experimental, conexión y perfiles. Pruebas Rust, navegación simulada, dos segmentos y 1080p60 por TCP y archivo en Linux. | Validar hardware, grabación dinámica y módulos |
 | 0.3.1 | Panel Gamer, selección de entrada, diagnóstico de MIUI y perfiles y métricas en Rust. [Pruebas y publicación en Windows](https://github.com/FaridZC/VyCast/actions/runs/50995424965). Cuatro pruebas Rust, perfiles, panel simulado, visor y grabación 1080p60. | Validar control y métricas en móviles físicos. |
-| 0.3.2 | Corrección de CPU de UxPlay, reintento en Rust y paquete reducido. En Linux pasaron cinco pruebas Rust, perfiles y grabación local y TCP. | Verificar paquete Windows y probar iPhone físico. |
+| 0.3.2 | Corrección de CPU de UxPlay, reintento en Rust y paquete reducido. En Linux pasaron cinco pruebas Rust, perfiles y grabación local y TCP. [Windows y publicación](https://github.com/FaridZC/VyCast/actions/runs/51002672347). Compilación x64 genérica, visor, perfiles, Rust, grabación local y TCP y UxPlay activo a los 12 s en ambos modos. | Confirmar descubrimiento, PIN, vídeo, sonido, reconexión y MP4 en iPhone físico. |
 
 **Mantenimiento.** En cada cambio, actualiza las casillas afectadas, registra la evidencia y deja explícito qué falta. Si una función se entrega parcialmente, separa la parte terminada de la pendiente. Añade una fila a la bitácora por entrega y enlaza las pruebas disponibles.
