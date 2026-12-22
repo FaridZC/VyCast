@@ -4,6 +4,8 @@ Duplica un Android por USB o un iPhone/iPad por AirPlay. Graba la sesión en el 
 
 **Versión de prueba.** La integración necesita validación en dispositivos físicos. La demo es 1920 × 1080 a 60 FPS. La resolución y la frecuencia reales del móvil dependen de su pantalla, codificador, contenido, red y PC. La app no genera fotogramas artificiales.
 
+![Vista de inicio de VyCast 0.3 en modo oscuro](docs/inicio-03.png)
+
 ## Novedades de la prueba 0.3
 
 - **Pantalla** muestra el receptor móvil dentro de VyCast mediante Win32. Si Windows impide la integración se conserva la ventana externa. Usa el botón F11 o Flotante y vuelve con Esc o el mismo botón. La captura corresponde al área visible del visor, puede incluir oclusiones y depende del controlador de vídeo.

@@ -33,7 +33,7 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 - [ ] P04 · Integrar la duplicación en la ventana principal, con adaptación vertical y horizontal. **En curso.** Visor Win32 con alternativa externa. Falta validar giro, foco y cierre en dispositivos físicos.
 - [x] P05 · Contraer y expandir la barra lateral.
 - [ ] P06 · Mostrar controles flotantes que se oculten al dejar de usarlos. **En curso.** La barra inferior se oculta por inactividad. Falta superponerla sin cambiar el área de vídeo.
-- [ ] P07 · Iniciar y detener la grabación del móvil sin reconectar. **Pendiente.** El móvil todavía requiere activar la grabación antes de duplicar. El reproductor local admite inicio y fin en caliente.
+- [ ] P07 · Iniciar y detener la grabación del móvil sin reconectar. **En curso.** Dos segmentos en una sesión local verificados mediante tests/recording.cpp. El móvil todavía requiere activar la grabación antes de duplicar.
 - [ ] P08 · Ofrecer pantalla completa y ventana flotante para el móvil. **En curso.** Controles implementados. Verificar cambio de modo con el foco en el móvil.
 - [x] P09 · Apagar solo la pantalla física de Android durante la duplicación.
 - [ ] P10 · Mostrar batería, resolución y FPS medidos, separados del perfil solicitado. **En curso.** Lectura de batería por ADB y estadísticas de scrcpy. Pendiente verificar valores reales y compatibilidad AirPlay.
@@ -44,6 +44,9 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 - [ ] P15 · Buscar e instalar actualizaciones desde Releases dentro de la app. **En curso.** Acceso a versiones y ZIP desde Herramientas. Faltan comparación automática e instalación.
 
 ### Verificación de la primera entrega
+
+- [x] [Windows y publicación de prueba](https://github.com/FaridZC/VyCast/actions/runs/50991729822). Núcleo Rust, perfiles, visor Win32 con ventana de prueba, grabación 1080p60 local y TCP, y ZIP verificado.
+- [x] Dos segmentos en una sesión local con tests/recording.cpp en Linux.
 
 - [x] Compilar y probar las funciones Rust con casos de orientación y perfiles.
 - [x] Recorrer la interfaz de escritorio en Linux con receptores simulados.
@@ -66,7 +69,8 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 - [x] Inicio con Conexión, Archivos y Configuración en español.
 - [x] Añadir Pantalla, Galería y Herramientas. Mantener las opciones avanzadas plegadas.
 - [ ] Conservar el acento verde de las maquetas, permitir personalizarlo y añadir negro OLED.
-- [ ] Guardar tema, tamaño, posición y estado de la barra lateral entre sesiones.
+- [x] Guardar tema y estado de la barra lateral.
+- [ ] Guardar tamaño y posición entre sesiones.
 - [ ] Permitir desactivar las animaciones y navegar con teclado.
 
 ### Pantalla y modos de uso
@@ -115,11 +119,12 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 | Ahorro | 720p | 30 | 4 |
 | Equilibrado | 1080p | 60 | 12 |
 | Alta calidad | 1080p | 60 | 24 |
-| Gaming | 1080p | 60–120 | 16–35 |
-| Ultra | Nativa | Máximo disponible | 40–80 |
+| Gaming | 1080p | Hasta 120 | 16 |
+| Ultra | 1080p | Hasta 120 | 40 |
 | Personalizado | Seleccionable | Seleccionable | Seleccionable |
 
 - [x] Mantener 1080p y 60 FPS como objetivo inicial, respetando la proporción del móvil.
+- [ ] Ampliar Ultra con resolución nativa y hasta 80 Mbps y Gaming hasta 35 Mbps.
 - [ ] Ajustar calidad automáticamente si empeora la conexión, con opción de fijarla.
 - [ ] Reducir colas de vídeo y probar 90 y 120 FPS en equipos compatibles.
 - [ ] Mapear teclas a posiciones táctiles de Android y reenviar mandos donde esté permitido.
@@ -150,7 +155,8 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 - [x] Buscar Android al entrar en su sección y orientar ante errores de autorización USB.
 - [x] Activar manualmente el receptor AirPlay con PIN de sesión.
 - [ ] Detectar al conectar el cable y reconectar automáticamente dispositivos autorizados.
-- [ ] Emparejar Android inalámbricamente, con QR cuando sea compatible.
+- [x] Emparejar Android inalámbricamente con código.
+- [ ] Añadir QR cuando sea compatible.
 - [ ] Gestionar dispositivos de confianza, historial, nombres personalizados y último perfil.
 - [ ] Alternar USB y Wi-Fi cuando ambos estén disponibles.
 - [ ] Mostrar el asistente solo la primera vez, con ayuda accesible y diagnóstico de red y controladores.
@@ -232,6 +238,6 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 | 0.2 | [Compilación y pruebas de Windows](https://github.com/FaridZC/VyCast/actions/runs/50466852765). Duplicación Android observada por el usuario | Completar la matriz de dispositivos |
 | 0.2 · Distribución | [Publicación de prueba verificada](https://github.com/FaridZC/VyCast/actions/runs/50467450898) | Actualización desde la aplicación |
 | Plan de 0.3 | Maquetas aprobadas y seguimiento consolidado | Implementar el rediseño y medirlo |
-| 0.3 · Primera entrega | Núcleo Rust parcial, interfaz, visor experimental, conexión y perfiles. Pruebas Rust y navegación simulada. | Validar Windows y hardware, grabación dinámica y módulos |
+| 0.3 · Primera entrega | Núcleo Rust parcial, interfaz, visor experimental, conexión y perfiles. Pruebas Rust, navegación simulada, dos segmentos y 1080p60 por TCP y archivo en Linux. | Validar hardware, grabación dinámica y módulos |
 
 **Mantenimiento.** En cada cambio, actualiza las casillas afectadas, registra la evidencia y deja explícito qué falta. Si una función se entrega parcialmente, separa la parte terminada de la pendiente. Añade una fila a la bitácora por entrega y enlaza las pruebas disponibles.

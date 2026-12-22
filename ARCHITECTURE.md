@@ -1,4 +1,12 @@
-# Arquitectura de VyCast 0.2
+# Arquitectura de VyCast 0.3
+
+## Núcleo y visor
+
+CMake invoca rustc para compilar core/lib.rs como objeto nativo sin dependencias externas. Las dos funciones de la interfaz C reciben enteros y devuelven el límite de resolución y la tasa de bits de Android. Qt conserva el ciclo de eventos, los perfiles y la gestión de procesos.
+
+En Windows, src/stage.cpp busca una ventana visible del proceso receptor con EnumWindows. Verifica el PID y cambia su ventana padre al área nativa del visor. El receptor sigue dibujando y procesando las entradas. El tamaño se adapta al área cliente en píxeles físicos. La vista externa sigue disponible si hay conflictos de DPI o foco. La prueba --check-stage abre una ventana Qt de otro proceso y comprueba su padre y dimensiones. No sustituye las pruebas en teléfonos.
+
+Android 11 o superior admite el flujo ADB pair y connect en red privada. Se envía el código por entrada estándar. La sincronización automática del portapapeles y el apagado de pantalla son opciones de inicio desmarcadas por defecto.
 
 ## Sesiones móviles
 
@@ -12,6 +20,12 @@ La ventana Home usa Qt Widgets. La navegación, los ajustes locales y la bibliot
 La ventana principal no recibe los píxeles de los procesos externos. No se aplican los atajos del reproductor a las ventanas móviles. Los ajustes se guardan en QSettings. Los comandos de transferencia trabajan sobre Download y requieren depuración USB autorizada. No se guarda la salida de ADB ni el PIN en el repositorio.
 
 El empaquetado usa directorios separados android y airplay. La compilación de UxPlay se fija por commit. El ZIP oficial de scrcpy se comprueba por SHA-256. Las pruebas de perfiles verifican resolución, proporción, FPS, opciones de control, audio, PIN y grabación. En Windows se ejecutan las herramientas empaquetadas para comprobar su carga y se inspeccionan los complementos de GStreamer. Estas pruebas no cubren la negociación con un teléfono físico.
+
+## Grabación sin interrumpir la sesión
+
+La prueba tests/recording.cpp solicita dos segmentos consecutivos al mismo Receiver. Se compila con src/receiver.cpp y las mismas bibliotecas Qt y FFmpeg del reproductor. El ejecutable recibe como argumento un MKV de prueba de al menos seis segundos con un fotograma clave por segundo o más.
+
+scrcpy 5.1 abre la salida de grabación como archivo al iniciar el proceso. UxPlay también configura MP4 al iniciarse. Para grabación dinámica hace falta entregar los paquetes comprimidos a un grabador con control independiente. La prueba comprueba la parte de escritura en PC. Queda integrar la fuente móvil sin ejecutar otro codificador en el teléfono ni guardar vídeo antes de pulsar Grabar.
 
 ## Reproductor local y banco de pruebas
 
