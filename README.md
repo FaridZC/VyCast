@@ -6,6 +6,10 @@ Duplica un Android por USB o un iPhone/iPad por AirPlay. Graba la sesión en el 
 
 ![Inicio de VyCast con Android por USB y iPhone o iPad por AirPlay](docs/inicio.png)
 
+## Seguimiento
+
+[Ver tareas completadas, prioridades de 0.3 y pruebas pendientes](ROADMAP.md)
+
 ## Instalar
 
 1. [Descarga la última prueba de VyCast para Windows x64](https://github.com/FaridZC/VyCast/releases/download/preview/VyCast-Windows-x64.zip). Es un enlace público y se mantiene entre compilaciones.
