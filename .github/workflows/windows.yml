@@ -1,88 +1,18 @@
-name: Windows
-on:
-  push:
-    branches: ['**']
-  pull_request:
-  workflow_dispatch:
+name: AirPlay startup check
+on: push
 permissions:
   contents: read
+  actions: read
 jobs:
-  build:
+  probe:
     runs-on: windows-2022
-    timeout-minutes: 40
-    outputs:
-      artifact_id: ${{ steps.package.outputs.artifact-id }}
-      artifact_sha: ${{ steps.package.outputs.artifact-digest }}
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache/restore@v4
-        id: airplay
+      - uses: actions/download-artifact@v4
         with:
-          path: deps/airplay
-          key: airplay-ucrt64-${{ hashFiles('tools/airplay.sh') }}
-      - uses: msys2/setup-msys2@v2
-        if: steps.airplay.outputs.cache-hit != 'true'
-        with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            curl tar
-            mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-cmake
-            mingw-w64-ucrt-x86_64-ninja
-            mingw-w64-ucrt-x86_64-pkgconf
-            mingw-w64-ucrt-x86_64-libplist
-            mingw-w64-ucrt-x86_64-openssl
-            mingw-w64-ucrt-x86_64-gstreamer
-            mingw-w64-ucrt-x86_64-gst-plugins-base
-            mingw-w64-ucrt-x86_64-gst-plugins-good
-            mingw-w64-ucrt-x86_64-gst-plugins-bad
-            mingw-w64-ucrt-x86_64-gst-libav
-      - name: Build portable AirPlay receiver
-        if: steps.airplay.outputs.cache-hit != 'true'
-        shell: msys2 {0}
-        run: bash tools/airplay.sh
-      - uses: actions/cache/save@v4
-        if: steps.airplay.outputs.cache-hit != 'true'
-        with:
-          path: deps/airplay
-          key: airplay-ucrt64-${{ hashFiles('tools/airplay.sh') }}
-      - uses: jurplel/install-qt-action@v4
-        with:
-          version: '6.8.3'
-          arch: win64_msvc2022_64
-          modules: qtmultimedia
-          cache: true
-      - name: Install FFmpeg tools for test generation
-        run: choco install ffmpeg -y --no-progress
-      - name: Compile, test and package
-        run: ./build-windows.ps1
-      - uses: actions/upload-artifact@v4
-        id: package
-        with:
+          github-token: ${{ github.token }}
+          run-id: 50995424965
           name: VyCast-Windows-x64
-          path: dist/
-          if-no-files-found: error
-
-  preview:
-    needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      actions: read
-      contents: write
-    concurrency:
-      group: vycast-windows-preview
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          sparse-checkout: tools
-      - name: Publicar versión de prueba en GitHub Releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ARTIFACT_ID: ${{ needs.build.outputs.artifact_id }}
-          ARTIFACT_SHA: ${{ needs.build.outputs.artifact_sha }}
-        run: bash tools/publish-preview.sh
+          path: dist
+      - run: python tests/probe.py

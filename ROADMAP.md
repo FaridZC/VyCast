@@ -240,6 +240,8 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 - [ ] Evaluar teclado y ratón por Bluetooth HID y AssistiveTouch. Validar límites de gestos y compatibilidad de adaptadores antes de prometer control.
 - [ ] Prototipar transferencia bidireccional de archivos con el selector de documentos de iOS y permisos explícitos.
 
+- [ ] Reproducir arranque de AirPlay 0.3.1 con el paquete publicado en Windows.
+
 ## Bitácora
 
 | Entrega | Cambio y evidencia | Pendiente |
