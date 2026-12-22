@@ -4,6 +4,7 @@
 #include <QLineEdit>
 #include <QFile>
 #include <QHostAddress>
+extern "C" int vy_airplay_retry(qint64,int,int,int,int);
 extern "C" unsigned vy_bitrate(int);
 extern "C" int vy_height(int,int);
 extern "C" int vy_fps(int,int);
@@ -199,7 +200,7 @@ Home::Home(Player player) : play(std::move(player)) {
     left->addStretch();
     quality = label("", "tag");
     left->addWidget(quality);
-    version = label("VyCast  0.3.1   /   Windows","small");
+    version = label("VyCast  0.3.2   /   Windows","small");
     left->addWidget(version);
     auto fold = button("‹  Contraer");
     left->addWidget(fold);
@@ -235,9 +236,10 @@ Home::Home(Player player) : play(std::move(player)) {
         bool apple = active == Apple;
         auto status = apple ? appleStatus : usbStatus;
         QString note = "Sesión finalizada.";
-        if (failed && !stopping)
-            note = apple ? "No se pudo iniciar AirPlay. Cierra otros receptores, revisa la red privada y prueba sin audio."
-                         : "No se pudo mantener la conexión. Desbloquea el teléfono, revisa el cable o prueba a 720p sin audio.";
+        if (apple && !stopping)
+            note = airplayIssue;
+        else if (failed && !stopping)
+            note = "No se pudo mantener la conexión. Desbloquea el teléfono, revisa el cable o prueba a 720p sin audio.";
         if (!recordName.isEmpty()) {
             auto list = QDir(sessionFolder).entryInfoList({recordName + "*.mkv", recordName + "*.mp4"}, QDir::Files);
             note += !list.isEmpty() && list.first().size() > 0
@@ -248,6 +250,7 @@ Home::Home(Player player) : play(std::move(player)) {
         warning->hide();
         gaming->setChecked(false);
         monitor->hide();
+        pin.clear();
         code->clear();
         code->hide();
         watch->stop();
@@ -262,13 +265,26 @@ Home::Home(Player player) : play(std::move(player)) {
         recordName.clear();
         updateActions();
         if (pages->currentIndex() == Gallery || pages->currentIndex()==Files) refresh();
-        if (pages->currentIndex()==Stage) go(Connect);
+        if (apple && !stopping) go(Apple);
+        else if (pages->currentIndex()==Stage) go(Connect);
         if (!apple && !diagnosis.isEmpty()) {
             usbStatus->setText(diagnosis);
             QMessageBox::information(this,"Método de control",diagnosis);
         }
     };
-    connect(&mirror, &QProcess::finished, this, [ended](int result, QProcess::ExitStatus how) {
+    connect(&mirror, &QProcess::finished, this, [this, ended](int result, QProcess::ExitStatus how) {
+        if (active == Apple && !stopping) {
+            readLog(mirror.readAllStandardOutput() + "\n");
+            if (vy_airplay_retry(startup.elapsed(),compatibility,clientSeen,!recordName.isEmpty(),stopping)) {
+                compatibility = true;
+                launchAirplay();
+                return;
+            }
+            if (airplayIssue.isEmpty())
+                airplayIssue = "Extrae el ZIP completo en una carpeta nueva y cierra otros receptores.";
+            airplayIssue = QString("AirPlay se cerró (%1, 0x%2). ").arg(
+                compatibility ? "compatible" : "normal").arg(quint32(result),8,16,QChar('0')) + airplayIssue;
+        }
         ended(result != 0 || how != QProcess::NormalExit);
     });
     connect(&mirror, &QProcess::errorOccurred, this, [this, ended](QProcess::ProcessError e) {
@@ -542,6 +558,8 @@ void Home::buildMobile(bool apple) {
     }
     auto status = label(apple ? "Activa el receptor solo mientras lo uses." : "Buscando dispositivo…","quiet");
     if (apple) {
+        compatibleApple = new QCheckBox("Modo compatible · vídeo por CPU y sin audio");
+        body->addWidget(compatibleApple);
         code = label("","code");
         code->hide();
         body->addWidget(code);
@@ -600,6 +618,7 @@ void Home::updateActions() {
     recordApple->setEnabled(active == -1);
     usbStart->setEnabled(active == Android || (phone && active == -1));
     usbStart->setText(active == Android ? "Finalizar sesión" : "Duplicar pantalla");
+    compatibleApple->setEnabled(active != Apple);
     appleStart->setText(active == Apple ? "Desactivar AirPlay" : "Activar AirPlay");
     appleStart->setEnabled(active != Android);
 }
@@ -733,14 +752,11 @@ void Home::start(bool apple) {
     if (!external || !apple) watch->start();
     mirror.setWorkingDirectory(record ? sessionFolder : QCoreApplication::applicationDirPath());
     if (apple) {
-        configureAirplay(mirror);
-        auto pin = QString::number(QRandomGenerator::system()->bounded(1000,10000));
-        code->setText("Código    " + pin);
-        code->show();
-        hint->setText("Centro de control → Duplicar pantalla → VyCast\n\n" + code->text() +
-                      "\n\nPermite UxPlay únicamente en la red privada.");
-        appleStatus->setText("Selecciona VyCast en Duplicar pantalla. Para terminar, detén primero la duplicación en el móvil.");
-        mirror.start(appTool("airplay/bin/uxplay.exe"),airplayArgs(profile(),pin,recordName));
+        pin = QString::number(QRandomGenerator::system()->bounded(1000,10000));
+        compatibility = compatibleApple->isChecked();
+        clientSeen = false;
+        startup.start();
+        launchAirplay();
     } else {
         auto env = QProcessEnvironment::systemEnvironment();
         env.insert("ADB",QDir::toNativeSeparators(appTool("android/adb.exe")));
@@ -753,6 +769,59 @@ void Home::start(bool apple) {
         hint->setText("Esperando imagen de Android…");
         mirror.start(appTool("android/scrcpy.exe"),androidArgs(running,maxEdge(running.height,wmSize),serial,recordName));
     }
+}
+
+void Home::launchAirplay() {
+    configureAirplay(mirror);
+    if (recordName.isEmpty()) mirror.setWorkingDirectory(appTool("airplay/bin"));
+    listening = false;
+    pendingLog.clear();
+    airplayIssue.clear();
+    child = 0;
+    code->setText("Código    " + pin);
+    code->show();
+    QString message = "Iniciando AirPlay…";
+    if (compatibility) message += " Modo compatible · vídeo por CPU y sin audio.";
+    appleStatus->setText(message);
+    hint->setText(message + "\n\n" + code->text());
+    mirror.start(appTool("airplay/bin/uxplay.exe"),airplayArgs(running,pin,recordName,compatibility));
+}
+
+void Home::airplayLine(const QString& line) {
+    const auto lower = line.toLower();
+    if (lower.contains("initialized server socket") || lower.contains("connection request from")) {
+        listening = true;
+        clientSeen |= lower.contains("connection request from");
+        QString message = clientSeen ? "Solicitud recibida. Confirma el código en el dispositivo."
+            : "Centro de control → Duplicar pantalla → VyCast. Usa la misma red privada.";
+        if (compatibility) message += " Modo compatible · sin audio.";
+        appleStatus->setText(message);
+        hint->setText(message + "\n\n" + code->text());
+        return;
+    }
+    // Retain only fixed advice, never log PINs, IP addresses or device names.
+    if (lower.contains("dnssd") || lower.contains("mdns") || lower.contains("dns-sd") ||
+        lower.contains("bind failed") || lower.contains("socket error"))
+        airplayIssue = "Revisa la red privada, el permiso de UxPlay y otros receptores activos.";
+    else if (lower.contains("wasapi") || lower.contains("audio renderer"))
+        airplayIssue = "Revisa la salida de audio de Windows o activa el modo compatible.";
+    else if (lower.contains("d3d") || lower.contains("video renderer"))
+        airplayIssue = "Revisa el controlador gráfico de Windows y prueba el modo compatible.";
+    else if (lower.contains("gstreamer") || lower.contains("plugin"))
+        airplayIssue = "Revisa que el ZIP incluya la carpeta airplay/lib/gstreamer-1.0.";
+}
+
+void Home::checkAirplay(bool compatible) {
+    compatibleApple->setChecked(compatible);
+    recordApple->setChecked(false);
+    start(true);
+    QTimer::singleShot(12000,this,[this,compatible] {
+        const int result = active != Apple ? 11 : !listening ? 12 :
+            compatibility != compatible ? 13 : mirror.state()!=QProcess::Running ? 14 : 0;
+        stopping = true;
+        closeRenderer();
+        QCoreApplication::exit(result);
+    });
 }
 
 bool Home::stop() {

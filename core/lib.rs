@@ -127,3 +127,21 @@ mod metrics {
         assert_eq!(vy_temp_valid(-999),0);
     }
 }
+
+// Only retry a failed launch. A client, recording or explicit stop owns its session.
+#[no_mangle]
+pub extern "C" fn vy_airplay_retry(elapsed_ms: i64, compatibility: i32, client: i32,
+                                    recording: i32, stopping: i32) -> i32 {
+    ((0..15000).contains(&elapsed_ms) && compatibility == 0 && client == 0
+        && recording == 0 && stopping == 0) as i32
+}
+
+#[test]
+fn airplay_startup() {
+    assert_eq!(vy_airplay_retry(14999,0,0,0,0),1);
+    assert_eq!(vy_airplay_retry(15000,0,0,0,0),0);
+    assert_eq!(vy_airplay_retry(10,1,0,0,0),0);
+    assert_eq!(vy_airplay_retry(10,0,1,0,0),0);
+    assert_eq!(vy_airplay_retry(10,0,0,1,0),0);
+    assert_eq!(vy_airplay_retry(10,0,0,0,1),0);
+}

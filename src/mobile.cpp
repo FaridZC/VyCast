@@ -59,26 +59,33 @@ QStringList androidArgs(Profile p, int edge, const QString& serial, const QStrin
     return args;
 }
 
-QStringList airplayArgs(Profile p, const QString& pin, const QString& recording) {
+QStringList airplayArgs(Profile p, const QString& pin, const QString& recording, bool compatibility) {
     QStringList args{"-n", "VyCast", "-nh", "-s", QString("%1x%2").arg(p.height * 16 / 9).arg(p.height),
                      "-fps", QString::number(p.fps), "-pin", pin,
-                     "-vs", "d3d11videosink", "-as", p.audio ? "wasapisink" : "0"};
+                     "-vs", "d3d11videosink", "-as", p.audio && !compatibility ? "wasapisink" : "0"};
+    if (compatibility) args << "-avdec";
     if (!recording.isEmpty()) args << "-mp4" << recording;
     return args;
 }
 
 void configureAirplay(QProcess& process) {
     auto env = QProcessEnvironment::systemEnvironment();
+    // A system GStreamer installation may override the packaged registry or plugins.
+    for (const auto& key : env.keys())
+        if (key.startsWith("GST_", Qt::CaseInsensitive)) env.remove(key);
+    env.remove("UXPLAYRC");
     auto runtime = appTool("airplay/");
     env.insert("PATH", QDir::toNativeSeparators(runtime + "bin") + QDir::listSeparator() + env.value("PATH"));
     env.insert("GST_PLUGIN_SYSTEM_PATH_1_0", QDir::toNativeSeparators(runtime + "lib/gstreamer-1.0"));
-    env.remove("GST_PLUGIN_PATH");
-    env.remove("GST_PLUGIN_PATH_1_0");
+
     env.insert("GST_REGISTRY_FORK", "no");
     auto data = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     QDir().mkpath(data);
-    env.insert("GST_REGISTRY", data + "/gst-vycast.bin");
-    env.insert("HOME", data);
+    // Refresh the versioned registry after upgrades or moving the portable folder.
+    env.insert("GST_REGISTRY_UPDATE", "yes");
+    env.insert("GST_REGISTRY", QDir::toNativeSeparators(data + "/gst-" +
+               QCoreApplication::applicationVersion() + ".bin"));
+    env.insert("HOME", QDir::toNativeSeparators(data));
     process.setProcessEnvironment(env);
 #ifdef Q_OS_WIN
     // Dedicated hidden console allows sending Ctrl+C to UxPlay only.

@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.3.2 · Arranque de AirPlay
+
+- Aísla GStreamer de otras instalaciones y separa la caché por versión.
+- Añade un modo compatible sin audio, un reintento limitado por Rust y mensajes al cerrarse el receptor.
+- Comprueba el arranque desde VyCast en Windows. Reduce el tamaño de la demo 1080p60 y omite dos bibliotecas de FFmpeg sin uso.
+
 ## 0.3.1 · Modo Gamer y control de Android
 
 - Panel de métricas a la izquierda con Ctrl+G, independiente del perfil de calidad.

@@ -14,7 +14,10 @@ if (!(Test-Path dist/android/scrcpy-server)) { throw 'Missing scrcpy-server' }
 Invoke-WebRequest "https://raw.githubusercontent.com/Genymobile/scrcpy/v$version/LICENSE" -OutFile dist/android/LICENSE.txt
 Copy-Item deps/airplay/* dist/airplay -Recurse -Force
 # Check the packaged DLLs in isolation, without Qt or MSYS2 on PATH.
-$oldPath = $env:PATH
+$saved = @{}
+foreach ($key in 'PATH','GST_PLUGIN_SYSTEM_PATH_1_0','GST_REGISTRY','GST_REGISTRY_FORK','GST_PLUGIN_PATH_1_0') {
+    $saved[$key] = [Environment]::GetEnvironmentVariable($key)
+}
 try {
     $env:PATH = "$PWD\dist\airplay\bin;$env:SystemRoot\System32;$env:SystemRoot"
     ./dist/android/adb.exe version
@@ -26,6 +29,14 @@ try {
     foreach ($plugin in 'appsrc','avdec_h264','avdec_aac','avdec_alac','h264parse','aacparse','mp4mux','audioconvert','audioresample','volume','videoconvert','d3d11','wasapi','playback','autodetect','videoscale') {
         ./dist/airplay/bin/gst-inspect-1.0.exe $plugin > $null
     }
+    # Exercise the same Qt launch path as the UI, including a conflicting registry.
+    $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+    $env:GST_PLUGIN_PATH_1_0 = "$PWD\deps\missing"
+    foreach ($mode in '--check-airplay','--check-airplay --compatible') {
+        $test = Start-Process dist/VyCast.exe -ArgumentList $mode -Wait -PassThru
+        if ($test.ExitCode -ne 0) { throw "AirPlay startup failed ($mode, code $($test.ExitCode))" }
+        Write-Host "AirPlay listening for 12 s ($mode)"
+    }
 } finally {
-    $env:PATH = $oldPath
+    foreach ($key in $saved.Keys) { [Environment]::SetEnvironmentVariable($key,$saved[$key]) }
 }

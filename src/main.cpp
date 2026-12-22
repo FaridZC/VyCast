@@ -236,7 +236,7 @@ int main(int argc, char** argv) {
     }
     app.setOrganizationName("VyCast");
     app.setApplicationName("VyCast");
-    app.setApplicationVersion("0.3.1");
+    app.setApplicationVersion("0.3.2");
 #ifdef Q_OS_WIN
     if (args.contains("--test-surface")) {
         QWidget fixture;
@@ -252,6 +252,7 @@ int main(int argc, char** argv) {
         player->show();
     });
     window.show();
+    if (args.contains("--check-airplay")) window.checkAirplay(args.contains("--compatible"));
 #ifdef Q_OS_WIN
     if (args.contains("--check-stage")) window.checkStage();
 #endif

@@ -16,7 +16,9 @@ cmake --build build --config Release --parallel
 ctest --test-dir build -C Release --output-on-failure
 Copy-Item build/Release/VyCast.exe dist/
 windeployqt --release --compiler-runtime --no-translations dist/VyCast.exe
-Copy-Item "$sdk/bin/*.dll" dist/
+foreach ($library in 'avcodec','avformat','avutil','swscale','swresample') {
+    Copy-Item "$sdk/bin/$library-*.dll" dist/
+}
 Copy-Item "$sdk/LICENSE*" dist/
 Copy-Item README.md, THIRD_PARTY.md, CHANGELOG.md dist/
 # Carry the x64 runtime when building outside a Visual Studio developer shell.
@@ -26,7 +28,9 @@ if (Test-Path $vswhere) {
     $crt = Get-Item "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" | Sort-Object FullName | Select-Object -Last 1
     if ($crt) { Copy-Item "$($crt.FullName)/*.dll" dist/ -Force }
 }
-ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1920x1080:rate=60 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 30 -c:v libx264 -preset veryfast -bf 0 -g 30 -c:a aac dist/demo.mkv
+ffmpeg -loglevel error -y -f lavfi -i testsrc=size=1920x1080:rate=60 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 30 -c:v libx264 -pix_fmt yuv420p -preset veryfast -bf 0 -g 30 -c:a aac dist/demo.mkv
+$demo = ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of csv=p=0 dist/demo.mkv
+if ($demo -ne "1920,1080,60/1") { throw "Unexpected demo format $demo" }
 python tests/smoke.py dist/VyCast.exe
 $test = Start-Process dist/VyCast.exe -ArgumentList "--check-stage" -Wait -PassThru
 if ($test.ExitCode -ne 0) { throw "Window embedding failed ($($test.ExitCode))" }

@@ -1,6 +1,7 @@
 #pragma once
 #include "mobile.h"
 #include <QWidget>
+#include <QElapsedTimer>
 #include <functional>
 
 class QCheckBox;
@@ -17,6 +18,7 @@ public:
     explicit Home(Player player);
     ~Home() override;
     void checkStage();
+    void checkAirplay(bool compatibility);
 protected:
     void closeEvent(QCloseEvent*) override;
 private:
@@ -78,6 +80,12 @@ private:
     void transfer(bool send);
     void updateActions();
     void start(bool apple);
+    QCheckBox* compatibleApple;
+    QElapsedTimer startup;
+    bool compatibility = false, clientSeen = false, listening = false;
+    QString pin, airplayIssue;
+    void launchAirplay();
+    void airplayLine(const QString& line);
     bool stop();
     Profile profile() const;
 };

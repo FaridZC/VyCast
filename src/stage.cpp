@@ -314,8 +314,7 @@ void Home::readLog(const QByteArray& data) {
         QRegularExpression::CaseInsensitiveOption);
     for (const auto& bytes : lines) {
         auto line = QString::fromUtf8(bytes);
-        if (active==Apple && line.contains("connection request from"))
-            appleStatus->setText("Solicitud recibida. Confirma el código en el dispositivo si se solicita.");
+        if (active==Apple) airplayLine(line);
         if (active!=Android) continue;
         auto m = size.match(line);
         if (m.hasMatch()) dimensions = m.captured(1);

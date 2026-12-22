@@ -23,6 +23,10 @@ int main() {
     auto i = airplayArgs(p,"1234","Test");
     REQUIRE(i.contains("1920x1080") && i.contains("60") && i.contains("-mp4"));
     REQUIRE(i.contains("-pin") && i.contains("1234"));
+    REQUIRE(i.contains("wasapisink") && !i.contains("-avdec"));
+    auto fallback = airplayArgs(p,"1234","Test",true);
+    REQUIRE(fallback.contains("-avdec") && fallback.contains("0") && !fallback.contains("wasapisink"));
+    REQUIRE(fallback.contains("1234") && fallback.contains("-mp4") && fallback.contains("1920x1080"));
     p.height = 720;
     p.fps = 30;
     p.audio = false;
