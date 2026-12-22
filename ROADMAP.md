@@ -249,6 +249,6 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 | 0.2 · Distribución | [Publicación de prueba verificada](https://github.com/FaridZC/VyCast/actions/runs/50467450898) | Actualización desde la aplicación |
 | Plan de 0.3 | Maquetas aprobadas y seguimiento consolidado | Implementar el rediseño y medirlo |
 | 0.3 · Primera entrega | Núcleo Rust parcial, interfaz, visor experimental, conexión y perfiles. Pruebas Rust, navegación simulada, dos segmentos y 1080p60 por TCP y archivo en Linux. | Validar hardware, grabación dinámica y módulos |
-| 0.3.1 | Panel Gamer, selección de entrada, diagnóstico de MIUI y perfiles y métricas en Rust. Cuatro pruebas Rust y prueba de argumentos. | Validar control y métricas en móviles físicos. |
+| 0.3.1 | Panel Gamer, selección de entrada, diagnóstico de MIUI y perfiles y métricas en Rust. [Pruebas y publicación en Windows](https://github.com/FaridZC/VyCast/actions/runs/50995424965). Cuatro pruebas Rust, perfiles, panel simulado, visor y grabación 1080p60. | Validar control y métricas en móviles físicos. |
 
 **Mantenimiento.** En cada cambio, actualiza las casillas afectadas, registra la evidencia y deja explícito qué falta. Si una función se entrega parcialmente, separa la parte terminada de la pendiente. Añade una fila a la bitácora por entrega y enlaza las pruebas disponibles.

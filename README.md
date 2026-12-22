@@ -10,6 +10,8 @@ Duplica un Android por USB o un iPhone/iPad por AirPlay. Graba la sesión en el 
 
 Pulsa **Gamer** en Pantalla o **Ctrl+G** con el foco en VyCast para mostrar las métricas a la izquierda sin cambiar la calidad. El perfil Gaming lo activa al conectar. Los FPS corresponden a fotogramas mostrados por scrcpy, no al contador interno del juego. El panel separa el objetivo y los datos observados. El guion indica falta de datos. La temperatura es la de la batería. En modo flotante se oculta el panel.
 
+[Ver el panel Gamer en una prueba de interfaz con métricas simuladas](docs/gamer-031.png)
+
 ### Si tu Redmi muestra imagen pero no responde
 
 1. Comprueba **Configuración → Controlar Android con teclado y ratón**. En Android usa primero **Estándar · SDK**.
