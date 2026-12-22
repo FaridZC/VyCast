@@ -7,7 +7,18 @@ mkdir -p "$out/bin" "$out/lib/gstreamer-1.0" "$out/libexec/gstreamer-1.0" deps/u
 curl -fLsS --retry 3 "https://codeload.github.com/FDH2/UxPlay/tar.gz/$commit" -o "$out/UxPlay-source.tar.gz"
 tar xzf "$out/UxPlay-source.tar.gz" --strip-components=1 -C deps/ux
 cp deps/ux/LICENSE "$out/UxPlay-LICENSE.txt"
-cmake -S deps/ux -B deps/ux/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_MDNS=ON
+cmake -S deps/ux -B deps/ux/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_MDNS=ON \
+    -DNO_MARCH_NATIVE=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+    -DCMAKE_C_FLAGS="-march=x86-64 -mtune=generic" -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic"
+# Reject CPU-specific instructions from the build host in portable releases.
+commands=deps/ux/build/compile_commands.json
+test -s "$commands"
+grep -q -- '-march=x86-64' "$commands"
+if grep -Eq -- '-m(arch|tune|cpu)=native' "$commands"; then
+    echo "UxPlay must target generic x64" >&2
+    exit 1
+fi
+echo "UxPlay portable x64 flags verified"
 cmake --build deps/ux/build --parallel 4
 cp deps/ux/build/uxplay.exe "$out/bin/"
 cp /ucrt64/bin/gst-inspect-1.0.exe "$out/bin/"

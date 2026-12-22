@@ -240,7 +240,8 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 - [ ] Evaluar teclado y ratón por Bluetooth HID y AssistiveTouch. Validar límites de gestos y compatibilidad de adaptadores antes de prometer control.
 - [ ] Prototipar transferencia bidireccional de archivos con el selector de documentos de iOS y permisos explícitos.
 
-- [x] [Probar consola, rutas y directorio](https://github.com/FaridZC/VyCast/actions/runs/51001623088). UxPlay independiente abrió el puerto en las cinco variantes. El [arranque desde Qt](https://github.com/FaridZC/VyCast/actions/runs/51000838874) falló. Se prueba la entrada nula y diagnóstico de proceso.
+- [x] [Probar consola, rutas y directorio](https://github.com/FaridZC/VyCast/actions/runs/51001623088). UxPlay independiente abrió el puerto en las cinco variantes. El [arranque desde Qt](https://github.com/FaridZC/VyCast/actions/runs/51000838874) falló. [El diagnóstico en Windows](https://github.com/FaridZC/VyCast/actions/runs/51001979090) confirmó 0xc000001d incluso con entrada nula.
+- [x] Sustituir la compilación nativa de UxPlay por x64 genérico y verificar las opciones de compilación. El binario 0.3.1 contenía instrucciones AVX-512 como vinserti64x2.
 - [x] [Arranque del paquete 0.3.1 en Windows](https://github.com/FaridZC/VyCast/actions/runs/50999978587). UxPlay siguió activo en tres configuraciones durante nueve segundos cada una.
 - [x] Aislar GStreamer, ofrecer modo compatible y conservar el diagnóstico de cierre de AirPlay.
 - [ ] Confirmar en el PC afectado que AirPlay permanece activo y aparece en Duplicar pantalla.
@@ -255,6 +256,6 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 | Plan de 0.3 | Maquetas aprobadas y seguimiento consolidado | Implementar el rediseño y medirlo |
 | 0.3 · Primera entrega | Núcleo Rust parcial, interfaz, visor experimental, conexión y perfiles. Pruebas Rust, navegación simulada, dos segmentos y 1080p60 por TCP y archivo en Linux. | Validar hardware, grabación dinámica y módulos |
 | 0.3.1 | Panel Gamer, selección de entrada, diagnóstico de MIUI y perfiles y métricas en Rust. [Pruebas y publicación en Windows](https://github.com/FaridZC/VyCast/actions/runs/50995424965). Cuatro pruebas Rust, perfiles, panel simulado, visor y grabación 1080p60. | Validar control y métricas en móviles físicos. |
-| 0.3.2 | Arranque de AirPlay, reintento en Rust y paquete reducido. En Linux pasaron cinco pruebas Rust, perfiles y grabación local y TCP. | Verificar paquete Windows y probar iPhone físico. |
+| 0.3.2 | Corrección de CPU de UxPlay, reintento en Rust y paquete reducido. En Linux pasaron cinco pruebas Rust, perfiles y grabación local y TCP. | Verificar paquete Windows y probar iPhone físico. |
 
 **Mantenimiento.** En cada cambio, actualiza las casillas afectadas, registra la evidencia y deja explícito qué falta. Si una función se entrega parcialmente, separa la parte terminada de la pendiente. Añade una fila a la bitácora por entrega y enlaza las pruebas disponibles.

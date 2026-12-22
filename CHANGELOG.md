@@ -2,6 +2,7 @@
 
 ## 0.3.2 · Arranque de AirPlay
 
+- Corrige el cierre 0xc000001d al compilar UxPlay para x64 genérico y bloquear opciones nativas de la máquina de compilación.
 - Aísla GStreamer de otras instalaciones y separa la caché por versión.
 - Añade un modo compatible sin audio, un reintento limitado por Rust y mensajes al cerrarse el receptor.
 - Comprueba el arranque desde VyCast en Windows. Reduce el tamaño de la demo 1080p60 y omite dos bibliotecas de FFmpeg sin uso.

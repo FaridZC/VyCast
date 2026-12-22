@@ -54,6 +54,8 @@ Si Windows no detecta el móvil, prueba otro cable, el modo de transferencia de 
 3. Abre **Centro de control → Duplicar pantalla → VyCast**. Introduce el código que aparece en el PC si se solicita. No compartas ese código.
 4. Para finalizar el archivo, primero pulsa **Detener duplicación** en iOS. Después pulsa **Desactivar AirPlay** en VyCast. Mientras el receptor esté activo puede aceptar más conexiones.
 
+Si usabas la versión anterior, extrae todo el ZIP nuevo, incluida la carpeta **airplay**. La versión 0.3.2 reemplaza el receptor que podía cerrarse con el error 0xc000001d en algunos procesadores.
+
 Si se cierra al arrancar, VyCast reintenta una vez durante los primeros 15 segundos con el mismo PIN, vídeo por CPU y sin audio. Puedes elegir **Modo compatible** antes de iniciar. El reintento se omite al grabar, al recibir una solicitud o al desactivar el receptor. Si persiste, comparte solo el mensaje y el código de error de la pantalla de AirPlay. Guarda el PIN en privado.
 
 Esta vía usa el emisor AirPlay del sistema. No instala nada en iOS. No ofrece USB, control remoto ni exploración de archivos de iOS. El contenido protegido puede verse en negro. Para la salida de vídeo se necesita Direct3D 11 y para el sonido un dispositivo de audio de Windows.

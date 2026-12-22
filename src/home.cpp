@@ -275,7 +275,9 @@ Home::Home(Player player) : play(std::move(player)) {
     connect(&mirror, &QProcess::finished, this, [this, ended](int result, QProcess::ExitStatus how) {
         if (active == Apple && !stopping) {
             readLog(mirror.readAllStandardOutput() + "\n");
-            if (vy_airplay_retry(startup.elapsed(),compatibility,clientSeen,!recordName.isEmpty(),stopping)) {
+            if (quint32(result) == 0xc000001du)
+                airplayIssue = "El receptor usa una instrucción incompatible con tu CPU. Extrae la versión x64 más reciente en una carpeta nueva.";
+            else if (vy_airplay_retry(startup.elapsed(),compatibility,clientSeen,!recordName.isEmpty(),stopping)) {
                 compatibility = true;
                 launchAirplay();
                 return;
@@ -761,7 +763,6 @@ void Home::start(bool apple) {
         auto env = QProcessEnvironment::systemEnvironment();
         env.insert("ADB",QDir::toNativeSeparators(appTool("android/adb.exe")));
         env.insert("SCRCPY_SERVER_PATH",QDir::toNativeSeparators(appTool("android/scrcpy-server")));
-        mirror.setStandardInputFile({});
         mirror.setProcessEnvironment(env);
 #ifdef Q_OS_WIN
         mirror.setCreateProcessArgumentsModifier({});
@@ -774,7 +775,6 @@ void Home::start(bool apple) {
 
 void Home::launchAirplay() {
     configureAirplay(mirror);
-    mirror.setStandardInputFile(QProcess::nullDevice());
     if (recordName.isEmpty()) mirror.setWorkingDirectory(appTool("airplay/bin"));
     listening = false;
     pendingLog.clear();
@@ -791,16 +791,6 @@ void Home::launchAirplay() {
 
 void Home::airplayLine(const QString& line) {
     const auto lower = line.toLower();
-    if (QCoreApplication::arguments().contains("--check-airplay") && !line.trimmed().isEmpty()) {
-        QFile trace("airplay-events.txt");
-        if (trace.open(QIODevice::Append)) {
-            static const QRegularExpression words(
-                R"(\b(uxplay|invalid|option|error|warning|failed|could|not|find|load|missing|required|plugin|element|gst[a-z]+|avdec_h264|audio|video|server|socket|wasapi|dnssd|library|bind|initialize|initialized|d3d11|renderer|h264|version|unknown|argument|file|access|denied|configuration|fatal|assertion|critical|no|unable|decoder|supported|network|windows|interface|port|address|unavailable|permission)\b)");
-            auto it = words.globalMatch(lower);
-            while (it.hasNext()) trace.write(it.next().captured().toLatin1()+" ");
-            trace.write("\n");
-        }
-    }
     if (lower.contains("initialized server socket") || lower.contains("connection request from")) {
         listening = true;
         clientSeen |= lower.contains("connection request from");
