@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.3.0 · Visor integrado experimental
+
+- Nueva navegación, temas y perfiles con cálculo de dimensiones y bitrate en Rust.
+- Visor Win32, pantalla completa, ventana flotante y capturas del área visible.
+- Android inalámbrico, estadísticas y opciones de pantalla física y portapapeles.
+- Galería separada y enlaces de descarga en Herramientas.
+
 ## 0.2.0 · Prueba de dispositivos
 
 - Nueva pantalla de inicio con Conexión, Archivos y Configuración.

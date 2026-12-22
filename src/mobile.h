@@ -8,6 +8,8 @@ struct Profile {
     int bitrate = 16;
     bool audio = true;
     bool control = true;
+    bool clipboard = false;
+    bool screenOff = false;
 };
 
 QString libraryPath();

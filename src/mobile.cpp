@@ -30,15 +30,17 @@ QString usbError(const QString& text) {
     return "No se detectó Android. Comprueba el cable de datos, la depuración USB y el controlador de Windows.";
 }
 
+extern "C" unsigned vy_edge(unsigned, unsigned, unsigned);
+
 // scrcpy limits the long edge. A 20:9 phone needs 2400 to retain 1080 on the short edge.
 int maxEdge(int height, const QString& wmSize) {
     auto matches = QRegularExpression(R"((\d{2,5})x(\d{2,5}))").globalMatch(wmSize);
-    int edge = height * 16 / 9;
+    int edge = int(vy_edge(height,0,0));
     while (matches.hasNext()) {
         auto match = matches.next();
         int w = match.captured(1).toInt(), h = match.captured(2).toInt();
         if (qMin(w,h) < 100) continue;
-        edge = qMin(qMax(w,h), qRound(double(height)*qMax(w,h)/qMin(w,h)));
+        edge = int(vy_edge(height,w,h));
     }
     return edge;
 }
@@ -47,6 +49,9 @@ QStringList androidArgs(Profile p, int edge, const QString& serial, const QStrin
     QStringList args{"--serial=" + serial, "--window-title=VyCast · Android",
         "--video-codec=h264", "--max-size=" + QString::number(edge),
         "--max-fps=" + QString::number(p.fps), "--video-bit-rate=" + QString::number(p.bitrate) + "M"};
+    args << "--print-fps";
+    if (p.control && !p.clipboard) args << "--no-clipboard-autosync";
+    if (p.control && p.screenOff) args << "--turn-screen-off";
     if (!p.audio) args << "--no-audio";
     if (!p.control) args << "--no-control";
     if (!recording.isEmpty()) args << "--record=" + recording + ".mkv";

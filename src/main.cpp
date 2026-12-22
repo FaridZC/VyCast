@@ -236,12 +236,24 @@ int main(int argc, char** argv) {
     }
     app.setOrganizationName("VyCast");
     app.setApplicationName("VyCast");
-    app.setApplicationVersion("0.2.0");
+    app.setApplicationVersion("0.3.0");
+#ifdef Q_OS_WIN
+    if (args.contains("--test-surface")) {
+        QWidget fixture;
+        fixture.resize(250,400);
+        fixture.show();
+        QTimer::singleShot(20000,&app,&QApplication::quit);
+        return app.exec();
+    }
+#endif
     Home window([](const QString& source) {
         auto player = new Window(source);
         player->setAttribute(Qt::WA_DeleteOnClose);
         player->show();
     });
     window.show();
+#ifdef Q_OS_WIN
+    if (args.contains("--check-stage")) window.checkStage();
+#endif
     return app.exec();
 }

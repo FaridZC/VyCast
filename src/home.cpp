@@ -1,4 +1,11 @@
 #include "home.h"
+#include <QStyleHints>
+#include <QShortcut>
+#include <QLineEdit>
+#include <QFile>
+#include <QHostAddress>
+extern "C" unsigned vy_bitrate(int);
+static const int navMap[] = {0,5,1,6,7,2};
 #include <QApplication>
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -162,7 +169,8 @@ Home::Home(Player player) : play(std::move(player)) {
     auto main = new QHBoxLayout(this);
     main->setContentsMargins(0,0,0,0);
     main->setSpacing(0);
-    auto rail = panel("rail");
+    baseStyle = styleSheet();
+    rail = panel("rail");
     rail->setFixedWidth(204);
     auto left = new QVBoxLayout(rail);
     left->setContentsMargins(16,30,16,23);
@@ -172,22 +180,37 @@ Home::Home(Player player) : play(std::move(player)) {
     auto logo = label("");
     logo->setPixmap(icon(Brand).pixmap(34,34));
     header->addWidget(logo);
-    header->addWidget(label("VyCast","brand"),1);
-    left->addSpacing(38);
-    for (auto title : {"Conexión","Archivos","Configuración"}) {
+    brand = label("VyCast","brand");
+    header->addWidget(brand,1);
+    left->addSpacing(12);
+    for (auto title : {"Conexión","Pantalla","Archivos","Galería","Herramientas","Configuración"}) {
         int i = int(nav.size());
         auto item = button("  " + QString(title), "nav");
-        item->setIcon(icon(Symbol(Cast+i)));
+        item->setToolTip(title);
+        item->setAccessibleName(title);
         item->setIconSize({20,20});
         item->setCheckable(true);
         nav << item;
         left->addWidget(item);
-        connect(item, &QPushButton::clicked, this, [this,i]{ go(Page(i)); });
+        connect(item, &QPushButton::clicked, this, [this,i]{ go(Page(navMap[i])); });
     }
     left->addStretch();
     quality = label("", "tag");
     left->addWidget(quality);
-    left->addWidget(label("VyCast  0.2   /   Windows","small"));
+    version = label("VyCast  0.3   /   Windows","small");
+    left->addWidget(version);
+    auto fold = button("‹  Contraer");
+    left->addWidget(fold);
+    connect(fold,&QPushButton::clicked,this,[this,fold] {
+        bool small = rail->width()>100;
+        rail->setFixedWidth(small ? 84 : 204);
+        for (auto b : nav) b->setText(small ? "" : "  " + b->toolTip());
+        for (auto l : {quality,brand,version}) l->setVisible(!small);
+        fold->setText(small ? "›" : "‹  Contraer");
+        QSettings().setValue("collapsed",small);
+    });
+    new QShortcut(QKeySequence("Ctrl+B"),this,[fold] { fold->click(); });
+    if (QSettings().value("collapsed").toBool()) fold->click();
     pages = new QStackedWidget;
     main->addWidget(rail);
     main->addWidget(pages,1);
@@ -196,6 +219,10 @@ Home::Home(Player player) : play(std::move(player)) {
     buildSettings();
     buildMobile(false);
     buildMobile(true);
+    buildStage();
+    buildTools();
+    applyTheme();
+    connect(qApp->styleHints(),&QStyleHints::colorSchemeChanged,this,[this] { applyTheme(); });
     go(Connect);
 
     mirror.setProcessChannelMode(QProcess::MergedChannels);
@@ -203,8 +230,13 @@ Home::Home(Player player) : play(std::move(player)) {
         auto line = QString::fromUtf8(mirror.readAllStandardOutput());
         if (active == Apple && line.contains("connection request from"))
             appleStatus->setText("Solicitud recibida. Confirma el código en el dispositivo si se solicita.");
-        if (active == Android && line.contains("Texture:"))
-            usbStatus->setText("Pantalla abierta en VyCast · Android. Cierra esa ventana para terminar.");
+        if (active == Android) {
+            auto size = QRegularExpression("(?:Texture|Video size|New texture|Resizing texture)[^0-9\\n]*(\\d+x\\d+)",QRegularExpression::CaseInsensitiveOption).match(line);
+            auto rateMatch = QRegularExpression("(\\d+) fps",QRegularExpression::CaseInsensitiveOption).match(line);
+            if (size.hasMatch()) dimensions = size.captured(1);
+            if (rateMatch.hasMatch()) fps = rateMatch.captured(1);
+            updateStats();
+        }
     });
     auto ended = [this](bool failed) {
         bool apple = active == Apple;
@@ -221,10 +253,19 @@ Home::Home(Player player) : play(std::move(player)) {
         status->setText(note);
         code->clear();
         code->hide();
+        watch->stop();
+        child = 0;
+        setMini(false);
+        if (isFullScreen()) { showNormal(); rail->show(); }
+        sessionText->setText("Sin conexión");
+        stats->clear();
+        hint->setText(note);
+        controls->show();
         active = -1;
         recordName.clear();
         updateActions();
-        if (pages->currentIndex() == Files) refresh();
+        if (pages->currentIndex() == Gallery || pages->currentIndex()==Files) refresh();
+        if (pages->currentIndex()==Stage) go(Connect);
     };
     connect(&mirror, &QProcess::finished, this, [ended](int result, QProcess::ExitStatus how) {
         ended(result != 0 || how != QProcess::NormalExit);
@@ -254,7 +295,7 @@ QVBoxLayout* Home::page(const QString& title, const QString& subtitle) {
 }
 
 void Home::buildConnect() {
-    auto body = page("Duplicar pantalla", "Elige tu dispositivo para empezar. La imagen se abrirá en otra ventana.");
+    auto body = page("Duplicar pantalla", "Elige un dispositivo para ver su pantalla en VyCast.");
     auto cards = row(body,18);
     for (bool apple : {false,true}) {
         auto card = button("", "device");
@@ -271,7 +312,7 @@ void Home::buildConnect() {
         layout->addWidget(badge);
         layout->addSpacing(14);
         layout->addWidget(label(apple ? "iPhone o iPad" : "Android", "name"));
-        layout->addWidget(label(apple ? "AirPlay por Wi-Fi" : "Conexión por USB", "quiet"));
+        layout->addWidget(label(apple ? "AirPlay por Wi-Fi" : "USB o Wi-Fi", "quiet"));
         layout->addStretch();
         auto action = row(layout);
         action->addWidget(label(apple ? "Configurar AirPlay" : "Buscar dispositivo", "tag"));
@@ -321,18 +362,29 @@ void Home::buildSettings() {
         });
         return choice;
     };
+    theme = combo("Apariencia","theme",{"Oscuro","Claro","Sistema"});
+    connect(theme,&QComboBox::currentIndexChanged,this,[this]{ applyTheme(); });
+    preset = combo("Perfil","preset",{"Personalizado","Ahorro","Equilibrado","Alta calidad","Gaming","Ultra"});
     resolution = combo("Resolución objetivo", "resolution", {"1080p · Full HD","720p · HD"});
-    rate = combo("Frecuencia máxima", "rate", {"60 FPS","30 FPS"});
+    rate = combo("Frecuencia máxima", "rate", {"60 FPS","30 FPS","90 FPS","120 FPS"});
     bitrate = combo("Calidad de Android", "bitrate", {"16 Mbps","8 Mbps","24 Mbps"});
     auto toggle = [&](QString text, QString key) {
         auto option = new QCheckBox(text);
-        option->setChecked(QSettings().value(key,true).toBool());
+        option->setChecked(QSettings().value(key,key!="screenOff" && key!="clipboard").toBool());
         options->addWidget(option);
         connect(option, &QCheckBox::toggled, this, [key](bool on) { QSettings().setValue(key,on); });
         return option;
     };
+    auto manual = [this] {
+        for (auto b : {resolution,rate,bitrate}) b->setEnabled(preset->currentIndex()==0);
+    };
+    connect(preset,&QComboBox::currentIndexChanged,this,manual);
+    manual();
     audio = toggle("Recibir audio del móvil", "audio");
     control = toggle("Controlar Android con teclado y ratón", "control");
+    screenOff = toggle("Apagar la pantalla física al iniciar Android", "screenOff");
+    clipboard = toggle("Sincronizar el portapapeles con Android", "clipboard");
+    embed = toggle("Integrar la duplicación en esta ventana", "embedded");
     body->addWidget(box);
     body->addWidget(label("El móvil decide la calidad final. Android conserva la proporción de pantalla y toma como referencia su lado corto.", "quiet"));
     auto path = row(body);
@@ -355,13 +407,21 @@ void Home::buildSettings() {
 }
 
 Profile Home::profile() const {
-    return {resolution->currentIndex() ? 720 : 1080, rate->currentIndex() ? 30 : 60,
-            bitrate->currentText().section(' ',0,0).toInt(), audio->isChecked(), control->isChecked()};
+    int index = preset->currentIndex();
+    Profile p{resolution->currentIndex() ? 720 : 1080, rate->currentText().section(' ',0,0).toInt(),
+              bitrate->currentText().section(' ',0,0).toInt(), audio->isChecked(), control->isChecked(),
+              clipboard->isChecked(),screenOff->isChecked()};
+    if (index) {
+        p.height = index==1 ? 720 : 1080;
+        p.fps = index==1 ? 30 : index>=4 ? 120 : 60;
+        p.bitrate = int(vy_bitrate(index));
+    }
+    return p;
 }
 
-void Home::buildFiles() {
-    auto body = page("Archivos", "Grabaciones y capturas guardadas en este PC. Haz doble clic para abrirlas.");
-    auto buttons = row(body);
+void Home::buildTools() {
+    auto library = page("Galería", "Grabaciones y capturas del PC. Haz doble clic para abrirlas.");
+    auto buttons = row(library);
     auto browse = button("Abrir carpeta","primary");
     auto file = button("Abrir MKV");
     auto update = button("Actualizar");
@@ -377,17 +437,30 @@ void Home::buildFiles() {
     });
     recent = new QListWidget;
     recent->setMinimumHeight(120);
-    body->addWidget(recent,1);
+    library->addWidget(recent,1);
     connect(recent,&QListWidget::itemActivated,this,[this](QListWidgetItem* item) {
         auto path = item->data(Qt::UserRole).toString();
         if (path.isEmpty()) return;
         if (path.endsWith(".mkv",Qt::CaseInsensitive)) play(path);
         else if (!QDesktopServices::openUrl(QUrl::fromLocalFile(path))) fileStatus->setText("Windows no pudo abrir este archivo.");
     });
-    body->addWidget(label("Descargas de Android","name"));
-    fileStatus = label("Busca tu Android por USB en Conexión antes de transferir archivos.","quiet");
-    body->addWidget(fileStatus);
-    auto actions = row(body);
+    toolsPage();
+}
+
+void Home::buildFiles() {
+    auto body = page("Archivos", "Transfiere archivos entre este PC y Descargas de Android.");
+    auto files = panel();
+    auto fileBox = new QVBoxLayout(files);
+    fileBox->setContentsMargins(22,22,22,22);
+    fileBox->addWidget(label("Descargas de Android","name"));
+    fileStatus = label("Busca tu Android en Conexión antes de transferir archivos.","quiet");
+    fileBox->addWidget(fileStatus);
+    auto actions = row(fileBox);
+    body->addWidget(files);
+    auto showGallery = button("Ver grabaciones y capturas");
+    body->addWidget(showGallery);
+    connect(showGallery,&QPushButton::clicked,this,[this]{ go(Gallery); });
+    body->addStretch();
     push = button("Enviar al móvil");
     pull = button("Guardar en el PC");
     actions->addWidget(push);
@@ -413,7 +486,7 @@ void Home::refresh() {
 void Home::buildMobile(bool apple) {
     auto body = page(apple ? "iPhone o iPad" : "Android",
         apple ? "AirPlay por Wi-Fi   /   Imagen y sonido, sin control remoto"
-              : "USB   /   Imagen y control desde el PC. Audio a partir de Android 11.");
+              : "USB o Wi-Fi   /   Imagen y control desde el PC. Audio a partir de Android 11.");
     auto box = panel();
     auto guide = new QVBoxLayout(box);
     guide->setContentsMargins(22,20,22,20);
@@ -433,13 +506,23 @@ void Home::buildMobile(bool apple) {
         auto number = label(QString::number(++i),"tag");
         number->setAlignment(Qt::AlignCenter);
         number->setFixedSize(28,28);
-        number->setStyleSheet("background:#e4f5ef;border-radius:14px;");
+        number->setStyleSheet("color:#10735e;background:#e4f5ef;border-radius:14px;");
         line->addWidget(number);
         line->addWidget(label(text),1);
     }
     body->addWidget(box);
     auto rec = new QCheckBox(apple ? "Grabar en el PC desde la conexión (MP4)" : "Grabar en el PC desde la conexión (MKV)");
     body->addWidget(rec);
+    if (!apple) {
+        auto wifi = row(body);
+        auto pair = button("Emparejar Wi-Fi");
+        auto join = button("Conectar Wi-Fi");
+        wifi->addWidget(pair);
+        wifi->addWidget(join);
+        wifi->addStretch();
+        connect(pair,&QPushButton::clicked,this,[this] {wireless(true);});
+        connect(join,&QPushButton::clicked,this,[this] {wireless(false);});
+    }
     auto status = label(apple ? "Activa el receptor solo mientras lo uses." : "Buscando dispositivo…","quiet");
     if (apple) {
         code = label("","code");
@@ -477,11 +560,13 @@ void Home::buildMobile(bool apple) {
 
 void Home::go(Page page) {
     if (page == Connect && active != -1) page = Page(active);
+    if (page == Stage && active == -1) page = Connect;
+    if (page != Stage && isFullScreen()) { showNormal(); rail->show(); }
     for (int i = 0; i < nav.size(); ++i)
-        nav[i]->setChecked(i == (page >= Android ? Connect : page));
+        nav[i]->setChecked(navMap[i] == ((page == Android || page == Apple) ? Connect : page));
     pages->setCurrentIndex(page);
-    if (page == Files) refresh();
-    if (page == Android && active == -1 && adb.state() == QProcess::NotRunning) search();
+    if (page == Gallery) refresh();
+    if (page == Android && active == -1 && !serial.contains(':') && adb.state() == QProcess::NotRunning) search();
     updateActions();
 }
 
@@ -534,6 +619,11 @@ void Home::search() {
             usbStatus->setText(id == "missing-adb" ? "Falta ADB. Extrae el ZIP completo de VyCast." : usbError(id));
             return;
         }
+        identify(id);
+    });
+}
+
+void Home::identify(QString id) {
         adbCommand({"-s",id,"shell","getprop","ro.product.model"},[this,id](bool ready,QString model) {
             if (!ready) {
                 usbStatus->setText(usbError(model));
@@ -544,10 +634,9 @@ void Home::search() {
                 wmSize = valid ? size : QString();
                 auto name = model.isEmpty() ? QString("Android") : model.left(64);
                 usbStatus->setText(name + " • Listo para duplicar. Puedes desactivar la depuración USB cuando termines.");
-                fileStatus->setText(name + " • Transfiere un archivo de la carpeta Download por USB.");
+                fileStatus->setText(name + " • Transfiere un archivo de la carpeta Download.");
             });
         });
-    });
 }
 
 void Home::transfer(bool send) {
@@ -599,12 +688,22 @@ void Home::start(bool apple) {
     active = apple ? Apple : Android;
     stopping = false;
     updateActions();
+    battery.clear(); dimensions.clear(); fps.clear();
+    ticks = idle = 0;
+    external = !embed->isChecked();
+    sessionText->setText(apple ? "AirPlay" : "Android");
+    hint->setText("Iniciando…");
+    updateStats();
+    if (!external) go(Stage);
+    if (!external || !apple) watch->start();
     mirror.setWorkingDirectory(record ? sessionFolder : QCoreApplication::applicationDirPath());
     if (apple) {
         configureAirplay(mirror);
         auto pin = QString::number(QRandomGenerator::system()->bounded(1000,10000));
         code->setText("Código    " + pin);
         code->show();
+        hint->setText("Centro de control → Duplicar pantalla → VyCast\n\n" + code->text() +
+                      "\n\nPermite UxPlay únicamente en la red privada.");
         appleStatus->setText("Selecciona VyCast en Duplicar pantalla. Para terminar, detén primero la duplicación en el móvil.");
         mirror.start(appTool("airplay/bin/uxplay.exe"),airplayArgs(profile(),pin,recordName));
     } else {
@@ -615,7 +714,8 @@ void Home::start(bool apple) {
 #ifdef Q_OS_WIN
         mirror.setCreateProcessArgumentsModifier({});
 #endif
-        usbStatus->setText("Iniciando Android en otra ventana. Ciérrala para terminar.");
+        usbStatus->setText("Android iniciado. Pulsa Pantalla para volver al visor.");
+        hint->setText("Esperando imagen de Android…");
         mirror.start(appTool("android/scrcpy.exe"),androidArgs(profile(),maxEdge(profile().height,wmSize),serial,recordName));
     }
 }
@@ -627,7 +727,7 @@ bool Home::stop() {
                             : "¿Finalizar la sesión y cerrar la grabación de Android?") != QMessageBox::Yes)
         return false;
     stopping = true;
-    closeMobile(mirror,active == Apple);
+    closeRenderer();
     return true;
 }
 
@@ -651,5 +751,95 @@ Home::~Home() {
         adb.kill();
         adb.waitForFinished(1500);
     }
-    closeMobile(mirror,active == Apple);
+    closeRenderer();
+}
+
+void Home::cycleTheme() {
+    bool dark = theme->currentIndex()==0 || (theme->currentIndex()==2 &&
+        qApp->styleHints()->colorScheme()==Qt::ColorScheme::Dark);
+    theme->setCurrentIndex(dark ? 1 : 0);
+}
+
+void Home::applyTheme() {
+    bool dark = theme->currentIndex()==0 || (theme->currentIndex()==2 &&
+        qApp->styleHints()->colorScheme()==Qt::ColorScheme::Dark);
+    auto sheet = baseStyle;
+    if (dark) {
+        const QMap<QString,QString> colors{
+            {"white","#191f29"},{"#1b2b3c","#f5f7fc"},{"#f5f7f9","#0d1118"},
+            {"#e1e7ec","#2b3641"},{"#dce4e9","#303b49"},{"#53667a","#bac7d8"},
+            {"#62758a","#adbed2"},{"#10735e","#6ce6c5"},{"#d4dfe6","#384554"},
+            {"#f1fcf7","#183f3c"},{"#475c71","#ced7e3"},{"#e3f5ee","#123c38"},
+            {"#09674f","#70efd1"},{"#edf4f4","#273540"},{"#e4e9ec","#222831"},
+            {"#7d8994","#8897aa"},{"#edf1f4","#212934"},{"#dbe2e9","#374452"},
+            {"#e1f4ec","#204d45"},{"#0f6953","#a4fae8"}};
+        for (auto i=colors.begin();i!=colors.end();++i) sheet.replace(i.key(),i.value());
+        sheet += "QPushButton#primary {color:#ffffff;} QComboBox QAbstractItemView {background:#191f29;color:#fff;}";
+    }
+    setStyleSheet(sheet);
+    const Symbol symbols[]{Cast,Folder,Tune,Phone,Tablet,Play,Arrow,Play};
+    for(int i=0;i<nav.size();++i) nav[i]->setIcon(icon(symbols[navMap[i]],dark?"#9bdccb":"#34495c"));
+}
+
+void Home::wireless(bool pair) {
+    if (active!=-1 || adb.state()!=QProcess::NotRunning) {
+        usbStatus->setText("Espera a que termine la operación actual.");
+        return;
+    }
+    auto addr = QInputDialog::getText(this,"Android 11 o superior",pair ?
+        "Activa Depuración inalámbrica en una red privada.\nElige Vincular con código e introduce la IPv4 y el puerto de vinculación (IP:puerto)." :
+        "En Depuración inalámbrica, introduce la IPv4 y el puerto de conexión (IP:puerto).\nEs diferente del puerto de vinculación.").trimmed();
+    if (addr.isEmpty()) return;
+    auto ip = QHostAddress(addr.section(':',0,0));
+    bool valid = false;
+    int port = addr.section(':',1,1).toInt(&valid);
+    if (!valid || addr.count(':')!=1 || port<1 || port>65535 ||
+        ip.protocol()!=QAbstractSocket::IPv4Protocol || !ip.isPrivateUse()) {
+        usbStatus->setText("Introduce una IPv4 privada con puerto válido.");
+        return;
+    }
+    addr = ip.toString()+":"+QString::number(port);
+    QString pin;
+    if (pair) {
+        pin = QInputDialog::getText(this,"Vincular Android","Código de seis cifras",QLineEdit::Password);
+        if (!QRegularExpression("^[0-9]{6}$").match(pin).hasMatch()) return;
+    }
+    serial.clear();
+    usbStatus->setText("Conectando…");
+    adbCommand({pair ? "pair" : "connect",addr},[this,pair,addr](bool ok,QString result) {
+        if (pair) {
+            usbStatus->setText(ok && result.contains("Successfully paired") ?
+                "Vinculado. Pulsa Conectar Wi-Fi con el puerto de conexión." : "No se pudo vincular. Revisa el puerto y el código.");
+        } else if (ok && result.contains("connected to")) {
+            identify(addr);
+        } else usbStatus->setText("Revisa la red, el puerto de conexión y el emparejamiento.");
+    },30000);
+    if (pair && adb.state()!=QProcess::NotRunning) {
+        adb.write(pin.toUtf8()+"\n");
+        adb.closeWriteChannel();
+    }
+}
+
+void Home::toolsPage() {
+    auto body = page("Herramientas","Gestiona los componentes y las versiones de prueba de VyCast.");
+    for (auto entry : {qMakePair(QString("Android · scrcpy"),QString("android/scrcpy.exe")),
+                       qMakePair(QString("AirPlay · UxPlay"),QString("airplay/bin/uxplay.exe"))}) {
+        auto line = row(body);
+        line->addWidget(label(entry.first),1);
+        line->addWidget(label(QFile::exists(appTool(entry.second)) ? "Instalado" : "Falta el ejecutable","tag"));
+    }
+    auto build = label("Versión " + qApp->applicationVersion() + "   ·   Windows x64","quiet");
+    body->addWidget(build);
+    auto releases = button("Consultar versiones en GitHub");
+    auto download = button("Descargar la última prueba","primary");
+    body->addWidget(releases);
+    body->addWidget(download);
+    connect(releases,&QPushButton::clicked,this,[]{
+        QDesktopServices::openUrl(QUrl("https://github.com/FaridZC/VyCast/releases"));
+    });
+    connect(download,&QPushButton::clicked,this,[]{
+        QDesktopServices::openUrl(QUrl("https://github.com/FaridZC/VyCast/releases/download/preview/VyCast-Windows-x64.zip"));
+    });
+    body->addWidget(label("Descomprime el ZIP completo en una carpeta nueva. La instalación es manual.","quiet"));
+    body->addStretch();
 }

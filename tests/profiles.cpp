@@ -12,6 +12,10 @@ int main() {
     auto a = androidArgs(p,1920,"TEST","Clip 1");
     REQUIRE(a.contains("--serial=TEST") && a.contains("--max-fps=60"));
     REQUIRE(a.contains("--record=Clip 1.mkv") && a.contains("--max-size=1920"));
+    REQUIRE(a.contains("--no-clipboard-autosync") && !a.contains("--turn-screen-off"));
+    p.screenOff = p.clipboard = true;
+    auto enabled = androidArgs(p,1920,"TEST",{});
+    REQUIRE(!enabled.contains("--no-clipboard-autosync") && enabled.contains("--turn-screen-off"));
     auto i = airplayArgs(p,"1234","Test");
     REQUIRE(i.contains("1920x1080") && i.contains("60") && i.contains("-mp4"));
     REQUIRE(i.contains("-pin") && i.contains("1234"));

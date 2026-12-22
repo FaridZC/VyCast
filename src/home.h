@@ -16,11 +16,33 @@ public:
     using Player = std::function<void(const QString&)>;
     explicit Home(Player player);
     ~Home() override;
+    void checkStage();
 protected:
     void closeEvent(QCloseEvent*) override;
 private:
-    enum Page { Connect, Files, Settings, Android, Apple };
+    enum Page { Connect, Files, Settings, Android, Apple, Stage, Gallery, Tools };
     Player play;
+    QWidget *rail, *surface, *controls;
+    QLabel *sessionText, *hint, *stats, *brand, *version;
+    QComboBox *theme, *preset;
+    QCheckBox *screenOff, *clipboard, *embed;
+    QTimer* watch;
+    quintptr child = 0;
+    int idle = 0, ticks = 0;
+    bool mini = false, external = false;
+    QByteArray previousGeometry;
+    QPoint previousMouse;
+    QString battery, dimensions, fps, baseStyle;
+    void buildStage();
+    void buildTools();
+    void toolsPage();
+    void dock();
+    void closeRenderer();
+    void updateStats();
+    void setMini(bool);
+    void applyTheme();
+    void cycleTheme();
+    void wireless(bool pair);
     QStackedWidget* pages;
     QList<QPushButton*> nav;
     QLabel *quality, *folderLabel, *fileStatus, *usbStatus, *appleStatus, *code;
@@ -40,6 +62,7 @@ private:
     QVBoxLayout* page(const QString& title, const QString& subtitle);
     void refresh();
     void search();
+    void identify(QString id);
     void adbCommand(QStringList args, std::function<void(bool, QString)> result, int timeout = 12000);
     void transfer(bool send);
     void updateActions();

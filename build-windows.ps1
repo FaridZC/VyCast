@@ -9,6 +9,8 @@ if (!(Test-Path "deps/$bundle/lib/avcodec.lib")) {
     Expand-Archive deps/ffmpeg.zip -DestinationPath deps -Force
 }
 $sdk = (Resolve-Path "deps/$bundle").Path
+rustc --edition=2021 --test core/lib.rs -o deps/core-tests.exe
+./deps/core-tests.exe
 cmake -S . -B build -A x64 "-DFFMPEG_ROOT=$sdk" "-DCMAKE_PREFIX_PATH=$(qmake -query QT_INSTALL_PREFIX)"
 cmake --build build --config Release --parallel
 ctest --test-dir build -C Release --output-on-failure
@@ -26,4 +28,6 @@ if (Test-Path $vswhere) {
 }
 ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1920x1080:rate=60 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 30 -c:v libx264 -preset veryfast -bf 0 -g 30 -c:a aac dist/demo.mkv
 python tests/smoke.py dist/VyCast.exe
+$test = Start-Process dist/VyCast.exe -ArgumentList "--check-stage" -Wait -PassThru
+if ($test.ExitCode -ne 0) { throw "Window embedding failed ($($test.ExitCode))" }
 ./tools/mobile.ps1

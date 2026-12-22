@@ -1,6 +1,6 @@
 # VyCast · Seguimiento del proyecto
 
-**Versión actual 0.2 · Windows x64**  |  [Descargar prueba](https://github.com/FaridZC/VyCast/releases/tag/preview)  |  [Historial de cambios](CHANGELOG.md)
+**Versión actual 0.3 en pruebas · Windows x64**  |  [Descargar prueba](https://github.com/FaridZC/VyCast/releases/tag/preview)  |  [Historial de cambios](CHANGELOG.md)
 
 [Estado actual](#estado-actual) · [Prioridades de 0.3](#prioridades-de-03) · [Catálogo de funciones](#catálogo-de-funciones) · [Rendimiento](#rendimiento) · [Pruebas](#pruebas) · [Bitácora](#bitácora)
 
@@ -21,27 +21,34 @@ Una casilla marcada indica que el trabajo descrito está hecho. Las pruebas con 
 - [x] Duplicar Android por USB en una ventana externa. El usuario confirmó la imagen en un teléfono real.
 - [x] Ofrecer grabación al iniciar una sesión móvil, en MKV para Android y MP4 para AirPlay. Falta validar ambos archivos en hardware.
 - [x] Publicar automáticamente en GitHub Releases un ZIP de prueba verificado con enlace permanente.
-- [x] Preparar y revisar las maquetas oscuras para teléfono vertical y horizontal. El diseño está aprobado y pendiente de implementación.
+- [x] Preparar y revisar las maquetas oscuras para teléfono vertical y horizontal. Primera adaptación en 0.3.
 
 ## Prioridades de 0.3
 
 El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control a la izquierda. La lista ordena el trabajo propuesto. Cada entrega puede cubrir solo una parte.
 
-- [ ] P01 · Migrar el núcleo propio a Rust por etapas, conservando la versión funcional de C++ durante la transición.
-- [ ] P02 · Implementar la nueva interfaz minimalista de seis secciones.
-- [ ] P03 · Incorporar tema oscuro, claro y automático.
-- [ ] P04 · Integrar la duplicación en la ventana principal, con adaptación vertical y horizontal.
-- [ ] P05 · Contraer y expandir la barra lateral.
-- [ ] P06 · Mostrar controles flotantes que se oculten al dejar de usarlos.
-- [ ] P07 · Iniciar y detener la grabación del móvil sin reconectar.
-- [ ] P08 · Ofrecer pantalla completa y ventana flotante para el móvil.
-- [ ] P09 · Apagar solo la pantalla física de Android durante la duplicación.
-- [ ] P10 · Mostrar batería, resolución y FPS medidos, separados del perfil solicitado.
-- [ ] P11 · Compartir el portapapeles con permiso del usuario.
-- [ ] P12 · Emparejar y duplicar Android por Wi-Fi.
-- [ ] P13 · Añadir perfiles de rendimiento y calidad.
-- [ ] P14 · Instalar componentes opcionales por separado.
-- [ ] P15 · Buscar e instalar actualizaciones desde Releases dentro de la app.
+- [ ] P01 · Migrar el núcleo propio a Rust por etapas, conservando la versión funcional de C++ durante la transición. **En curso.** Se migraron el cálculo del lado largo y los bitrates. La interfaz y el receptor siguen en C++.
+- [x] P02 · Implementar la nueva interfaz minimalista de seis secciones.
+- [x] P03 · Incorporar tema oscuro, claro y automático.
+- [ ] P04 · Integrar la duplicación en la ventana principal, con adaptación vertical y horizontal. **En curso.** Visor Win32 con alternativa externa. Falta validar giro, foco y cierre en dispositivos físicos.
+- [x] P05 · Contraer y expandir la barra lateral.
+- [ ] P06 · Mostrar controles flotantes que se oculten al dejar de usarlos. **En curso.** La barra inferior se oculta por inactividad. Falta superponerla sin cambiar el área de vídeo.
+- [ ] P07 · Iniciar y detener la grabación del móvil sin reconectar. **Pendiente.** El móvil todavía requiere activar la grabación antes de duplicar. El reproductor local admite inicio y fin en caliente.
+- [ ] P08 · Ofrecer pantalla completa y ventana flotante para el móvil. **En curso.** Controles implementados. Verificar cambio de modo con el foco en el móvil.
+- [x] P09 · Apagar solo la pantalla física de Android durante la duplicación.
+- [ ] P10 · Mostrar batería, resolución y FPS medidos, separados del perfil solicitado. **En curso.** Lectura de batería por ADB y estadísticas de scrcpy. Pendiente verificar valores reales y compatibilidad AirPlay.
+- [x] P11 · Compartir el portapapeles con permiso del usuario.
+- [x] P12 · Emparejar y duplicar Android por Wi-Fi.
+- [x] P13 · Añadir perfiles de rendimiento y calidad.
+- [ ] P14 · Instalar componentes opcionales por separado. **En curso.** Herramientas detecta los ejecutables. Falta instalación y retirada independiente.
+- [ ] P15 · Buscar e instalar actualizaciones desde Releases dentro de la app. **En curso.** Acceso a versiones y ZIP desde Herramientas. Faltan comparación automática e instalación.
+
+### Verificación de la primera entrega
+
+- [x] Compilar y probar las funciones Rust con casos de orientación y perfiles.
+- [x] Recorrer la interfaz de escritorio en Linux con receptores simulados.
+- [ ] Validar en teléfonos físicos el visor, el cambio de orientación, la entrada, el portapapeles con consentimiento, el ahorro de pantalla y el emparejamiento inalámbrico.
+- [ ] Comparar el consumo con los 48,7 MB de referencia e identificar problemas de escalado de Windows.
 
 ## Catálogo de funciones
 
@@ -57,7 +64,7 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 | Configuración | Apariencia, rendimiento, atajos, módulos y actualizaciones |
 
 - [x] Inicio con Conexión, Archivos y Configuración en español.
-- [ ] Añadir Pantalla, Galería y Herramientas. Mantener las opciones avanzadas plegadas.
+- [x] Añadir Pantalla, Galería y Herramientas. Mantener las opciones avanzadas plegadas.
 - [ ] Conservar el acento verde de las maquetas, permitir personalizarlo y añadir negro OLED.
 - [ ] Guardar tema, tamaño, posición y estado de la barra lateral entre sesiones.
 - [ ] Permitir desactivar las animaciones y navegar con teclado.
@@ -101,7 +108,7 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 ### Juegos y perfiles
 
 - [x] Elegir 1080p o 720p, 60 o 30 FPS y 8, 16 o 24 Mbps en Android.
-- [ ] Implementar los perfiles siguientes. Los valores son objetivos sujetos al dispositivo y al transporte.
+- [x] Implementar los perfiles siguientes. Los valores son objetivos sujetos al dispositivo y al transporte.
 
 | Perfil | Resolución | FPS | Mbps orientativos |
 | --- | --- | --- | --- |
@@ -225,5 +232,6 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 | 0.2 | [Compilación y pruebas de Windows](https://github.com/FaridZC/VyCast/actions/runs/50466852765). Duplicación Android observada por el usuario | Completar la matriz de dispositivos |
 | 0.2 · Distribución | [Publicación de prueba verificada](https://github.com/FaridZC/VyCast/actions/runs/50467450898) | Actualización desde la aplicación |
 | Plan de 0.3 | Maquetas aprobadas y seguimiento consolidado | Implementar el rediseño y medirlo |
+| 0.3 · Primera entrega | Núcleo Rust parcial, interfaz, visor experimental, conexión y perfiles. Pruebas Rust y navegación simulada. | Validar Windows y hardware, grabación dinámica y módulos |
 
 **Mantenimiento.** En cada cambio, actualiza las casillas afectadas, registra la evidencia y deja explícito qué falta. Si una función se entrega parcialmente, separa la parte terminada de la pendiente. Añade una fila a la bitácora por entrega y enlaza las pruebas disponibles.

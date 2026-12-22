@@ -1,10 +1,16 @@
-# VyCast 0.2 · Windows x64
+# VyCast 0.3 · Windows x64
 
-Duplica un Android por USB o un iPhone/iPad por AirPlay. Graba la sesión en el PC. El inicio permite elegir el dispositivo, abrir grabaciones y configurar la calidad. La pantalla del móvil se abre en una ventana independiente.
+Duplica un Android por USB o un iPhone/iPad por AirPlay. Graba la sesión en el PC. El inicio permite elegir el dispositivo, abrir grabaciones y configurar la calidad. El visor experimental integra el receptor en Pantalla. Si la imagen o el teclado fallan, desactiva **Integrar la duplicación** en Configuración y vuelve a conectar.
 
 **Versión de prueba.** La integración necesita validación en dispositivos físicos. La demo es 1920 × 1080 a 60 FPS. La resolución y la frecuencia reales del móvil dependen de su pantalla, codificador, contenido, red y PC. La app no genera fotogramas artificiales.
 
-![Inicio de VyCast con Android por USB y iPhone o iPad por AirPlay](docs/inicio.png)
+## Novedades de la prueba 0.3
+
+- **Pantalla** muestra el receptor móvil dentro de VyCast mediante Win32. Si Windows impide la integración se conserva la ventana externa. Usa el botón F11 o Flotante y vuelve con Esc o el mismo botón. La captura corresponde al área visible del visor, puede incluir oclusiones y depende del controlador de vídeo.
+- **Configuración** permite elegir tema, perfil y control de Android. El portapapeles automático y el apagado de la pantalla física son opcionales y requieren control habilitado. Ctrl+B contrae el menú. Los perfiles Gaming y Ultra solicitan hasta 120 FPS y pueden exceder la capacidad del equipo.
+- **Galería** agrupa los archivos multimedia del PC. **Archivos** transfiere documentos. **Herramientas** comprueba si están los ejecutables y abre las descargas de GitHub.
+- Para Android 11 o superior por Wi-Fi, activa Depuración inalámbrica en una red privada. Pulsa Emparejar Wi-Fi y usa la dirección IPv4, el puerto de vinculación y el código del teléfono. Después pulsa Conectar Wi-Fi con el puerto que aparece en la pantalla principal de depuración inalámbrica. Desactiva la depuración y elimina el emparejamiento desde Android cuando ya no lo necesites.
+- La integración depende de las ventanas de scrcpy y UxPlay. Al iniciar o rotar puede verse brevemente una ventana separada. Comprueba primero una sesión corta. Las estadísticas aparecen solo si el receptor las comunica.
 
 ## Seguimiento
 
@@ -39,7 +45,7 @@ Esta vía usa el emisor AirPlay del sistema. No instala nada en iOS. No ofrece U
 
 La grabación de un móvil se elige **antes** de conectar y dura toda la sesión. Se guardan los paquetes recibidos sin pedir una segunda codificación al móvil. El teléfono consume recursos al capturar y transmitir. Cerrar un proceso a la fuerza o quedarse sin espacio puede dañar un archivo.
 
-Los resultados aparecen en **Archivos** y en Vídeos/VyCast. En **Configuración** puedes cambiar la carpeta y elegir 1080p o 720p, 60 o 30 FPS, audio, control y tasa de bits de Android. Los cambios se aplican al abrir una sesión nueva. AirPlay recibe una solicitud de resolución y FPS. Android conserva la proporción y usa como objetivo el lado corto de la pantalla, por ejemplo 1080 × 2400. La imagen estática puede producir pocos cuadros por segundo.
+Los resultados aparecen en **Galería** y en Vídeos/VyCast. En **Configuración** puedes cambiar la carpeta y elegir 1080p o 720p, 60 o 30 FPS, audio, control y tasa de bits de Android. Los cambios se aplican al abrir una sesión nueva. AirPlay recibe una solicitud de resolución y FPS. Android conserva la proporción y usa como objetivo el lado corto de la pantalla, por ejemplo 1080 × 2400. La imagen estática puede producir pocos cuadros por segundo.
 
 ## Publicación de pruebas
 
@@ -47,7 +53,7 @@ Tras compilar y superar las pruebas de Windows en `main`, GitHub Actions actuali
 
 ## Desarrollo
 
-C++20, Visual Studio 2022 x64, CMake 3.24+, Qt 6.8 Widgets y Multimedia, FFmpeg compartido. Para compilar el programa con Qt en PATH:
+Rust estable MSVC (rustc en PATH), C++20, Visual Studio 2022 x64, CMake 3.24+, Qt 6.8 Widgets, Network y Multimedia, FFmpeg compartido. Para compilar el programa con Qt en PATH:
 
 ```powershell
 cmake -S . -B build -DFFMPEG_ROOT=C:/ffmpeg -DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/msvc2022_64
