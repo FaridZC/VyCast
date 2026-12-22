@@ -3,12 +3,19 @@ d=pathlib.Path('dist').resolve()
 b=d/'airplay/bin'
 with tempfile.TemporaryDirectory() as home:
  env=dict(os.environ,PATH=str(b)+';'+os.environ['PATH'],HOME=home,GST_PLUGIN_SYSTEM_PATH_1_0=str(d/'airplay/lib/gstreamer-1.0'),GST_REGISTRY_FORK='no',GST_REGISTRY=home+'/gst.bin')
- for args in [['-vs','d3d11videosink','-as','wasapisink'],['-avdec','-vs','d3d11videosink','-as','0'],['-avdec','-vs','fakesink','-as','fakesink']]:
+ for mode in ['hidden','cwd','path','all','no-console']:
+    args=['-vs','d3d11videosink','-as','wasapisink']
+    print(mode)
+    si=sp.STARTUPINFO()
+    if mode in ('hidden','all'):
+        si.dwFlags|=sp.STARTF_USESHOWWINDOW
+        si.wShowWindow=0
+    env['PATH']=str(b)+';'+(os.environ["SystemRoot"]+'\\System32;'+os.environ["SystemRoot"] if mode in ('path','all','no-console') else os.environ['PATH'])
     pin=str(1000+secrets.randbelow(9000))
     print(args)
-    p=sp.Popen([b/'uxplay.exe','-n','VyCast','-nh','-s','1920x1080','-fps','60','-pin',pin]+args,stdin=sp.DEVNULL,stdout=sp.PIPE,stderr=sp.STDOUT,cwd=d,env=env,creationflags=sp.CREATE_NEW_CONSOLE)
+    p=sp.Popen([b/'uxplay.exe','-n','VyCast','-nh','-s','1920x1080','-fps','60','-pin',pin]+args,stdin=sp.DEVNULL,stdout=sp.PIPE,stderr=sp.STDOUT,cwd=b if mode in ("cwd","all","no-console") else d,env=env,startupinfo=si,creationflags=sp.CREATE_NO_WINDOW if mode=="no-console" else sp.CREATE_NEW_CONSOLE)
     try:
-        out=p.communicate(timeout=9)[0]
+        out=p.communicate(timeout=4)[0]
         print('exit',p.returncode)
     except sp.TimeoutExpired:
         print('still running')

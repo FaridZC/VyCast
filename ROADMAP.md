@@ -1,6 +1,6 @@
 # VyCast · Seguimiento del proyecto
 
-**Versión actual 0.3.1 en pruebas · Windows x64**  |  [Descargar prueba](https://github.com/FaridZC/VyCast/releases/tag/preview)  |  [Historial de cambios](CHANGELOG.md)
+**Versión actual 0.3.2 en pruebas · Windows x64**  |  [Descargar prueba](https://github.com/FaridZC/VyCast/releases/tag/preview)  |  [Historial de cambios](CHANGELOG.md)
 
 [Estado actual](#estado-actual) · [Prioridades de 0.3](#prioridades-de-03) · [Catálogo de funciones](#catálogo-de-funciones) · [Rendimiento](#rendimiento) · [Pruebas](#pruebas) · [Bitácora](#bitácora)
 
@@ -35,7 +35,7 @@ Una casilla marcada indica que el trabajo descrito está hecho. Las pruebas con 
 
 El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control a la izquierda. La lista ordena el trabajo propuesto. Cada entrega puede cubrir solo una parte.
 
-- [ ] P01 · Migrar el núcleo propio a Rust por etapas, conservando la versión funcional de C++ durante la transición. **En curso.** Rust calcula el lado largo, los perfiles de calidad, el porcentaje de carga y valida la temperatura y los FPS. La interfaz y el receptor siguen en C++.
+- [ ] P01 · Migrar el núcleo propio a Rust por etapas, conservando la versión funcional de C++ durante la transición. **En curso.** Rust decide cuándo reintentar AirPlay, calcula el lado largo, los perfiles de calidad, el porcentaje de carga y valida la temperatura y los FPS. La interfaz y el receptor siguen en C++.
 - [x] P02 · Implementar la nueva interfaz minimalista de seis secciones.
 - [x] P03 · Incorporar tema oscuro, claro y automático.
 - [ ] P04 · Integrar la duplicación en la ventana principal, con adaptación vertical y horizontal. **En curso.** Visor Win32 con alternativa externa. Falta validar giro, foco y cierre en dispositivos físicos.
@@ -240,7 +240,10 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 - [ ] Evaluar teclado y ratón por Bluetooth HID y AssistiveTouch. Validar límites de gestos y compatibilidad de adaptadores antes de prometer control.
 - [ ] Prototipar transferencia bidireccional de archivos con el selector de documentos de iOS y permisos explícitos.
 
-- [ ] Reproducir arranque de AirPlay 0.3.1 con el paquete publicado en Windows.
+- [ ] Aislar diferencias de consola, ruta y directorio de UxPlay en Windows.
+- [x] [Arranque del paquete 0.3.1 en Windows](https://github.com/FaridZC/VyCast/actions/runs/50999978587). UxPlay siguió activo en tres configuraciones durante nueve segundos cada una.
+- [x] Aislar GStreamer, ofrecer modo compatible y conservar el diagnóstico de cierre de AirPlay.
+- [ ] Confirmar en el PC afectado que AirPlay permanece activo y aparece en Duplicar pantalla.
 
 ## Bitácora
 
@@ -252,5 +255,6 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 | Plan de 0.3 | Maquetas aprobadas y seguimiento consolidado | Implementar el rediseño y medirlo |
 | 0.3 · Primera entrega | Núcleo Rust parcial, interfaz, visor experimental, conexión y perfiles. Pruebas Rust, navegación simulada, dos segmentos y 1080p60 por TCP y archivo en Linux. | Validar hardware, grabación dinámica y módulos |
 | 0.3.1 | Panel Gamer, selección de entrada, diagnóstico de MIUI y perfiles y métricas en Rust. [Pruebas y publicación en Windows](https://github.com/FaridZC/VyCast/actions/runs/50995424965). Cuatro pruebas Rust, perfiles, panel simulado, visor y grabación 1080p60. | Validar control y métricas en móviles físicos. |
+| 0.3.2 | Arranque de AirPlay, reintento en Rust y paquete reducido. En Linux pasaron cinco pruebas Rust, perfiles y grabación local y TCP. | Verificar paquete Windows y probar iPhone físico. |
 
 **Mantenimiento.** En cada cambio, actualiza las casillas afectadas, registra la evidencia y deja explícito qué falta. Si una función se entrega parcialmente, separa la parte terminada de la pendiente. Añade una fila a la bitácora por entrega y enlaza las pruebas disponibles.
