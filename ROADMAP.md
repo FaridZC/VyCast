@@ -240,6 +240,7 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 - [ ] Evaluar teclado y ratón por Bluetooth HID y AssistiveTouch. Validar límites de gestos y compatibilidad de adaptadores antes de prometer control.
 - [ ] Prototipar transferencia bidireccional de archivos con el selector de documentos de iOS y permisos explícitos.
 
+- [x] [Probar consola, rutas y directorio](https://github.com/FaridZC/VyCast/actions/runs/51001623088). UxPlay independiente abrió el puerto en las cinco variantes. El [arranque desde Qt](https://github.com/FaridZC/VyCast/actions/runs/51000838874) falló. Se prueba la entrada nula y diagnóstico de proceso.
 - [x] [Arranque del paquete 0.3.1 en Windows](https://github.com/FaridZC/VyCast/actions/runs/50999978587). UxPlay siguió activo en tres configuraciones durante nueve segundos cada una.
 - [x] Aislar GStreamer, ofrecer modo compatible y conservar el diagnóstico de cierre de AirPlay.
 - [ ] Confirmar en el PC afectado que AirPlay permanece activo y aparece en Duplicar pantalla.

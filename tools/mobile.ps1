@@ -34,7 +34,11 @@ try {
     $env:GST_PLUGIN_PATH_1_0 = "$PWD\deps\missing"
     foreach ($mode in '--check-airplay','--check-airplay --compatible') {
         $test = Start-Process dist/VyCast.exe -ArgumentList $mode -Wait -PassThru
-        if ($test.ExitCode -ne 0) { throw "AirPlay startup failed ($mode, code $($test.ExitCode))" }
+        if ($test.ExitCode -ne 0) {
+            if (Test-Path airplay-events.txt) { Get-Content airplay-events.txt -Tail 20 }
+            if (Test-Path airplay-check.txt) { Get-Content airplay-check.txt }
+            throw "AirPlay startup failed ($mode, code $($test.ExitCode))"
+        }
         Write-Host "AirPlay listening for 12 s ($mode)"
     }
 } finally {
