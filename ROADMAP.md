@@ -1,6 +1,6 @@
 # VyCast · Seguimiento del proyecto
 
-**Versión actual 0.3 en pruebas · Windows x64**  |  [Descargar prueba](https://github.com/FaridZC/VyCast/releases/tag/preview)  |  [Historial de cambios](CHANGELOG.md)
+**Versión actual 0.3.1 en pruebas · Windows x64**  |  [Descargar prueba](https://github.com/FaridZC/VyCast/releases/tag/preview)  |  [Historial de cambios](CHANGELOG.md)
 
 [Estado actual](#estado-actual) · [Prioridades de 0.3](#prioridades-de-03) · [Catálogo de funciones](#catálogo-de-funciones) · [Rendimiento](#rendimiento) · [Pruebas](#pruebas) · [Bitácora](#bitácora)
 
@@ -23,11 +23,19 @@ Una casilla marcada indica que el trabajo descrito está hecho. Las pruebas con 
 - [x] Publicar automáticamente en GitHub Releases un ZIP de prueba verificado con enlace permanente.
 - [x] Preparar y revisar las maquetas oscuras para teléfono vertical y horizontal. Primera adaptación en 0.3.
 
+### 0.3.1 · Control y panel Gamer
+
+- [x] Registrar pruebas del usuario en 0.3. El Huawei P Smart 2018 acepta control. El Redmi Note 8 de 2019 solo mostró imagen.
+- [x] Conservar SDK por defecto e incluir una opción UHID y ayuda sobre MIUI sin cambiar permisos automáticamente.
+- [x] Activar el panel izquierdo con el perfil Gaming o con Ctrl+G. Mostrar FPS, resolución, carga, temperatura de batería y tipo de conexión cuando estén disponibles.
+- [x] Verificar perfiles, cálculo de carga y lectura de muestras en Rust. Probar el visor con datos simulados.
+- [ ] Confirmar botones, teclado y liberación del puntero en el Redmi con SDK y UHID. Comprobar el Huawei de nuevo y contrastar las lecturas con el dispositivo.
+
 ## Prioridades de 0.3
 
 El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control a la izquierda. La lista ordena el trabajo propuesto. Cada entrega puede cubrir solo una parte.
 
-- [ ] P01 · Migrar el núcleo propio a Rust por etapas, conservando la versión funcional de C++ durante la transición. **En curso.** Se migraron el cálculo del lado largo y los bitrates. La interfaz y el receptor siguen en C++.
+- [ ] P01 · Migrar el núcleo propio a Rust por etapas, conservando la versión funcional de C++ durante la transición. **En curso.** Rust calcula el lado largo, los perfiles de calidad, el porcentaje de carga y valida la temperatura y los FPS. La interfaz y el receptor siguen en C++.
 - [x] P02 · Implementar la nueva interfaz minimalista de seis secciones.
 - [x] P03 · Incorporar tema oscuro, claro y automático.
 - [ ] P04 · Integrar la duplicación en la ventana principal, con adaptación vertical y horizontal. **En curso.** Visor Win32 con alternativa externa. Falta validar giro, foco y cierre en dispositivos físicos.
@@ -36,7 +44,7 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 - [ ] P07 · Iniciar y detener la grabación del móvil sin reconectar. **En curso.** Dos segmentos en una sesión local verificados mediante tests/recording.cpp. El móvil todavía requiere activar la grabación antes de duplicar.
 - [ ] P08 · Ofrecer pantalla completa y ventana flotante para el móvil. **En curso.** Controles implementados. Verificar cambio de modo con el foco en el móvil.
 - [x] P09 · Apagar solo la pantalla física de Android durante la duplicación.
-- [ ] P10 · Mostrar batería, resolución y FPS medidos, separados del perfil solicitado. **En curso.** Lectura de batería por ADB y estadísticas de scrcpy. Pendiente verificar valores reales y compatibilidad AirPlay.
+- [ ] P10 · Mostrar batería, resolución y FPS medidos, separados del perfil solicitado. **En curso.** Panel Gamer lateral con datos de ADB y scrcpy independientes del objetivo. Pendiente verificar valores reales y compatibilidad AirPlay.
 - [x] P11 · Compartir el portapapeles con permiso del usuario.
 - [x] P12 · Emparejar y duplicar Android por Wi-Fi.
 - [x] P13 · Añadir perfiles de rendimiento y calidad.
@@ -195,6 +203,8 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 
 ## Rendimiento
 
+**Referencia de 0.3.** En otra captura del usuario, Windows agrupó VyCast (21,8 MB), scrcpy (34,9 MB) y ADB (1,1 MB). El conjunto usaba 57,8 MB y 0,2 % de CPU en ese instante. Las condiciones no permiten inferir una regresión entre versiones.
+
 **Referencia de 0.2.** El ZIP analizado ocupaba 212,2 MiB y 463,6 MiB extraído. La captura del usuario con Android mostró 12,9 MB para VyCast y 35,8 MB para scrcpy, en total 48,7 MB y aproximadamente 0,2 % de CPU en ese instante. Falta medir sesiones prolongadas con movimiento.
 
 | Escenario | Objetivo propuesto de RAM total sin replay |
@@ -239,5 +249,6 @@ El objetivo inmediato es ver el móvil dentro de VyCast, con el panel de control
 | 0.2 · Distribución | [Publicación de prueba verificada](https://github.com/FaridZC/VyCast/actions/runs/50467450898) | Actualización desde la aplicación |
 | Plan de 0.3 | Maquetas aprobadas y seguimiento consolidado | Implementar el rediseño y medirlo |
 | 0.3 · Primera entrega | Núcleo Rust parcial, interfaz, visor experimental, conexión y perfiles. Pruebas Rust, navegación simulada, dos segmentos y 1080p60 por TCP y archivo en Linux. | Validar hardware, grabación dinámica y módulos |
+| 0.3.1 | Panel Gamer, selección de entrada, diagnóstico de MIUI y perfiles y métricas en Rust. Cuatro pruebas Rust y prueba de argumentos. | Validar control y métricas en móviles físicos. |
 
 **Mantenimiento.** En cada cambio, actualiza las casillas afectadas, registra la evidencia y deja explícito qué falta. Si una función se entrega parcialmente, separa la parte terminada de la pendiente. Añade una fila a la bitácora por entrega y enlaza las pruebas disponibles.

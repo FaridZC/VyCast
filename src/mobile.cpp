@@ -50,6 +50,7 @@ QStringList androidArgs(Profile p, int edge, const QString& serial, const QStrin
         "--video-codec=h264", "--max-size=" + QString::number(edge),
         "--max-fps=" + QString::number(p.fps), "--video-bit-rate=" + QString::number(p.bitrate) + "M"};
     args << "--print-fps";
+    if (p.control && p.uhid) args << "--mouse=uhid" << "--keyboard=uhid";
     if (p.control && !p.clipboard) args << "--no-clipboard-autosync";
     if (p.control && p.screenOff) args << "--turn-screen-off";
     if (!p.audio) args << "--no-audio";

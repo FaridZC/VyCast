@@ -2,7 +2,7 @@
 
 ## Núcleo y visor
 
-CMake invoca rustc para compilar core/lib.rs como objeto nativo sin dependencias externas. Las dos funciones de la interfaz C reciben enteros y devuelven el límite de resolución y la tasa de bits de Android. Qt conserva el ciclo de eventos, los perfiles y la gestión de procesos.
+CMake invoca rustc para compilar core/lib.rs como objeto nativo sin dependencias externas. La interfaz C calcula resolución, frecuencia y bitrate de los perfiles. Rust normaliza la carga según la escala informada por Android, valida la temperatura y lee los FPS de scrcpy sin reservar memoria. Qt recompone las líneas parciales y presta el búfer durante la llamada. Los FPS caducan tras unos cinco segundos sin muestras. ADB consulta la batería cada 30 segundos si no está ocupado. Qt conserva el ciclo de eventos, los perfiles y la gestión de procesos.
 
 En Windows, src/stage.cpp busca una ventana visible del proceso receptor con EnumWindows. Verifica el PID y cambia su ventana padre al área nativa del visor. El receptor sigue dibujando y procesando las entradas. El tamaño se adapta al área cliente en píxeles físicos. La vista externa sigue disponible si hay conflictos de DPI o foco. La prueba --check-stage abre una ventana Qt de otro proceso y comprueba su padre y dimensiones. No sustituye las pruebas en teléfonos.
 

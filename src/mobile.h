@@ -10,6 +10,7 @@ struct Profile {
     bool control = true;
     bool clipboard = false;
     bool screenOff = false;
+    bool uhid = false;
 };
 
 QString libraryPath();

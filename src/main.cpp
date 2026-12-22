@@ -236,7 +236,7 @@ int main(int argc, char** argv) {
     }
     app.setOrganizationName("VyCast");
     app.setApplicationName("VyCast");
-    app.setApplicationVersion("0.3.0");
+    app.setApplicationVersion("0.3.1");
 #ifdef Q_OS_WIN
     if (args.contains("--test-surface")) {
         QWidget fixture;

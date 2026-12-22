@@ -5,6 +5,8 @@
 #include <QFile>
 #include <QHostAddress>
 extern "C" unsigned vy_bitrate(int);
+extern "C" int vy_height(int,int);
+extern "C" int vy_fps(int,int);
 static const int navMap[] = {0,5,1,6,7,2};
 #include <QApplication>
 #include <QCheckBox>
@@ -197,7 +199,7 @@ Home::Home(Player player) : play(std::move(player)) {
     left->addStretch();
     quality = label("", "tag");
     left->addWidget(quality);
-    version = label("VyCast  0.3   /   Windows","small");
+    version = label("VyCast  0.3.1   /   Windows","small");
     left->addWidget(version);
     auto fold = button("‹  Contraer");
     left->addWidget(fold);
@@ -227,16 +229,7 @@ Home::Home(Player player) : play(std::move(player)) {
 
     mirror.setProcessChannelMode(QProcess::MergedChannels);
     connect(&mirror, &QProcess::readyReadStandardOutput, this, [this] {
-        auto line = QString::fromUtf8(mirror.readAllStandardOutput());
-        if (active == Apple && line.contains("connection request from"))
-            appleStatus->setText("Solicitud recibida. Confirma el código en el dispositivo si se solicita.");
-        if (active == Android) {
-            auto size = QRegularExpression("(?:Texture|Video size|New texture|Resizing texture)[^0-9\\n]*(\\d+x\\d+)",QRegularExpression::CaseInsensitiveOption).match(line);
-            auto rateMatch = QRegularExpression("(\\d+) fps",QRegularExpression::CaseInsensitiveOption).match(line);
-            if (size.hasMatch()) dimensions = size.captured(1);
-            if (rateMatch.hasMatch()) fps = rateMatch.captured(1);
-            updateStats();
-        }
+        readLog(mirror.readAllStandardOutput());
     });
     auto ended = [this](bool failed) {
         bool apple = active == Apple;
@@ -251,6 +244,10 @@ Home::Home(Player player) : play(std::move(player)) {
                   ? " Revisa la grabación en Archivos." : " No se recibió una grabación.";
         }
         status->setText(note);
+
+        warning->hide();
+        gaming->setChecked(false);
+        monitor->hide();
         code->clear();
         code->hide();
         watch->stop();
@@ -266,6 +263,10 @@ Home::Home(Player player) : play(std::move(player)) {
         updateActions();
         if (pages->currentIndex() == Gallery || pages->currentIndex()==Files) refresh();
         if (pages->currentIndex()==Stage) go(Connect);
+        if (!apple && !diagnosis.isEmpty()) {
+            usbStatus->setText(diagnosis);
+            QMessageBox::information(this,"Método de control",diagnosis);
+        }
     };
     connect(&mirror, &QProcess::finished, this, [ended](int result, QProcess::ExitStatus how) {
         ended(result != 0 || how != QProcess::NormalExit);
@@ -320,7 +321,7 @@ void Home::buildConnect() {
         auto arrow = label("");
         arrow->setPixmap(icon(Arrow,"#107a64").pixmap(20,20));
         action->addWidget(arrow);
-        for (auto child : card->findChildren<QLabel*>()) child->setAttribute(Qt::WA_TransparentForMouseEvents);
+        for (auto caption : card->findChildren<QLabel*>()) caption->setAttribute(Qt::WA_TransparentForMouseEvents);
         cards->addWidget(card,1);
         connect(card, &QPushButton::clicked, this, [this,apple]{ go(apple ? Apple : Android); });
     }
@@ -382,6 +383,7 @@ void Home::buildSettings() {
     manual();
     audio = toggle("Recibir audio del móvil", "audio");
     control = toggle("Controlar Android con teclado y ratón", "control");
+    connect(control,&QCheckBox::toggled,this,[this]{ updateActions(); });
     screenOff = toggle("Apagar la pantalla física al iniciar Android", "screenOff");
     clipboard = toggle("Sincronizar el portapapeles con Android", "clipboard");
     embed = toggle("Integrar la duplicación en esta ventana", "embedded");
@@ -412,10 +414,11 @@ Profile Home::profile() const {
               bitrate->currentText().section(' ',0,0).toInt(), audio->isChecked(), control->isChecked(),
               clipboard->isChecked(),screenOff->isChecked()};
     if (index) {
-        p.height = index==1 ? 720 : 1080;
-        p.fps = index==1 ? 30 : index>=4 ? 120 : 60;
+        p.height = vy_height(index,p.height);
+        p.fps = vy_fps(index,p.fps);
         p.bitrate = int(vy_bitrate(index));
     }
+    p.uhid = inputMode->currentIndex()==1;
     return p;
 }
 
@@ -514,6 +517,20 @@ void Home::buildMobile(bool apple) {
     auto rec = new QCheckBox(apple ? "Grabar en el PC desde la conexión (MP4)" : "Grabar en el PC desde la conexión (MKV)");
     body->addWidget(rec);
     if (!apple) {
+        auto input = row(body);
+        input->addWidget(label("Método de control"),1);
+        inputMode = new QComboBox;
+        inputMode->addItems({"Estándar · SDK","Teclado y ratón físicos · UHID"});
+        input->addWidget(inputMode);
+        auto help = button("¿Solo ves imagen?");
+        input->addWidget(help);
+        connect(help,&QPushButton::clicked,this,[this] {
+            QMessageBox::information(this,"Control en Android",
+                "1. Activa el control de Android en Configuración.\n\n"
+                "2. En algunos Xiaomi y Redmi, MIUI requiere Depuración USB (Ajustes de seguridad) en Opciones de desarrollador. Es un permiso adicional para simular entradas. Si confías en el PC y aceptas concederlo, activa la opción y reinicia el móvil.\n\n"
+                "3. Como alternativa, prueba UHID al iniciar una sesión nueva. Simula periféricos físicos si el sistema lo admite. Pulsa Alt izquierdo para liberar el puntero.\n\n"
+                "4. Si solo falla en el visor integrado, desactiva la integración en Configuración y vuelve a conectar.");
+        });
         auto wifi = row(body);
         auto pair = button("Emparejar Wi-Fi");
         auto join = button("Conectar Wi-Fi");
@@ -578,6 +595,7 @@ void Home::updateActions() {
     push->setEnabled(phone);
     pull->setEnabled(phone);
     scan->setEnabled(free && active == -1);
+    inputMode->setEnabled(active==-1 && control->isChecked());
     recordUsb->setEnabled(active == -1);
     recordApple->setEnabled(active == -1);
     usbStart->setEnabled(active == Android || (phone && active == -1));
@@ -630,10 +648,15 @@ void Home::identify(QString id) {
                 return;
             }
             adbCommand({"-s",id,"shell","wm","size"},[this,id,model](bool valid,QString size) {
+                if (id != lastAndroid) inputMode->setCurrentIndex(0);
+                lastAndroid = id;
                 serial = id;
                 wmSize = valid ? size : QString();
                 auto name = model.isEmpty() ? QString("Android") : model.left(64);
-                usbStatus->setText(name + " • Listo para duplicar. Puedes desactivar la depuración USB cuando termines.");
+                bool miui = name.contains(QRegularExpression("Redmi|Xiaomi|Poco",QRegularExpression::CaseInsensitiveOption));
+                usbStatus->setText(name + (miui ?
+                    " • Si solo ves imagen, revisa los permisos de MIUI o prueba UHID. Pulsa «¿Solo ves imagen?» para ver los pasos." :
+                    " • Listo para duplicar. Puedes desactivar la depuración USB cuando termines."));
                 fileStatus->setText(name + " • Transfiere un archivo de la carpeta Download.");
             });
         });
@@ -688,7 +711,19 @@ void Home::start(bool apple) {
     active = apple ? Apple : Android;
     stopping = false;
     updateActions();
+    running = profile();
+    pendingLog.clear();
+    diagnosis.clear();
+    warning->hide();
+    temperature.clear();
     battery.clear(); dimensions.clear(); fps.clear();
+    gaming->setChecked(preset->currentIndex()==4);
+    showMetrics();
+    if (!apple && (!running.control || running.uhid)) {
+        warning->setText(!running.control ? "Solo imagen. Activa el control en Configuración antes de conectar." :
+            "UHID activo. Pulsa Alt izquierdo para liberar el puntero.");
+        warning->show();
+    }
     ticks = idle = 0;
     external = !embed->isChecked();
     sessionText->setText(apple ? "AirPlay" : "Android");
@@ -716,7 +751,7 @@ void Home::start(bool apple) {
 #endif
         usbStatus->setText("Android iniciado. Pulsa Pantalla para volver al visor.");
         hint->setText("Esperando imagen de Android…");
-        mirror.start(appTool("android/scrcpy.exe"),androidArgs(profile(),maxEdge(profile().height,wmSize),serial,recordName));
+        mirror.start(appTool("android/scrcpy.exe"),androidArgs(running,maxEdge(running.height,wmSize),serial,recordName));
     }
 }
 

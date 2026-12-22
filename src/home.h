@@ -27,6 +27,17 @@ private:
     QComboBox *theme, *preset;
     QCheckBox *screenOff, *clipboard, *embed;
     QTimer* watch;
+    QComboBox* inputMode;
+    QPushButton* gaming;
+    QWidget* monitor;
+    QLabel *liveFps, *liveBattery, *liveTemp, *liveSize, *liveLink, *liveProfile, *warning;
+    QString temperature, diagnosis;
+    Profile running;
+    QByteArray pendingLog;
+    int age = 0;
+    void readLog(const QByteArray& data);
+    void readBattery(const QString& output);
+    void showMetrics();
     quintptr child = 0;
     int idle = 0, ticks = 0;
     bool mini = false, external = false;
@@ -51,7 +62,7 @@ private:
     QPushButton *scan, *usbStart, *appleStart, *push, *pull;
     QListWidget* recent;
     QProcess mirror, adb;
-    QString serial, wmSize, recordName, sessionFolder;
+    QString serial, lastAndroid, wmSize, recordName, sessionFolder;
     bool stopping = false;
     int active = -1;
     void go(Page page);

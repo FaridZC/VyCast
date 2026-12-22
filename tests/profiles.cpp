@@ -16,6 +16,10 @@ int main() {
     p.screenOff = p.clipboard = true;
     auto enabled = androidArgs(p,1920,"TEST",{});
     REQUIRE(!enabled.contains("--no-clipboard-autosync") && enabled.contains("--turn-screen-off"));
+    p.uhid = true;
+    auto physical = androidArgs(p,1920,"TEST",{});
+    REQUIRE(physical.contains("--mouse=uhid") && physical.contains("--keyboard=uhid"));
+    REQUIRE(!a.contains("--mouse=uhid") && !a.contains("--keyboard=uhid"));
     auto i = airplayArgs(p,"1234","Test");
     REQUIRE(i.contains("1920x1080") && i.contains("60") && i.contains("-mp4"));
     REQUIRE(i.contains("-pin") && i.contains("1234"));
@@ -25,6 +29,7 @@ int main() {
     p.control = false;
     a = androidArgs(p,1280,"TEST",{});
     REQUIRE(a.contains("--no-control") && a.contains("--no-audio") && a.contains("--max-fps=30"));
+    REQUIRE(!a.contains("--mouse=uhid") && !a.contains("--keyboard=uhid"));
     REQUIRE(!a.join(" ").contains("--record"));
     i = airplayArgs(p,"4567",{});
     REQUIRE(i.contains("1280x720") && i.contains("30") && !i.contains("-mp4"));

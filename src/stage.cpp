@@ -1,6 +1,11 @@
 #include "home.h"
 #include <QRegularExpression>
 #include <QTimer>
+#include <QComboBox>
+#include <QCheckBox>
+extern "C" int vy_charge(int,int);
+extern "C" int vy_temp_valid(int);
+extern "C" int vy_observed_fps(const unsigned char*,size_t);
 #include <QStackedWidget>
 #include <QLabel>
 #include <QPushButton>
@@ -83,6 +88,13 @@ void Home::buildStage() {
         connect(b,&QPushButton::clicked,this,fn);
         return b;
     };
+    gaming = action(top,"Gamer",[this]{ showMetrics(); });
+    gaming->setCheckable(true);
+    gaming->setToolTip("Mostrar estadísticas a la izquierda · Ctrl+G");
+    gaming->setStyleSheet("QPushButton:checked {background:#087861; color:white; border-color:#28ae90;}");
+    new QShortcut(QKeySequence("Ctrl+G"),this,[this]{
+        if (pages->currentIndex()==Stage && !mini) gaming->click();
+    });
     action(top,"Tema",[this]{ cycleTheme(); });
     action(top,"Flotante",[this]{ setMini(!mini); });
     auto fullscreen = [this] {
@@ -98,7 +110,49 @@ void Home::buildStage() {
     surface->setAttribute(Qt::WA_NativeWindow);
     surface->setAttribute(Qt::WA_StyledBackground);
     surface->setStyleSheet("#surface { background:#05080c; border:0; }");
-    body->addWidget(surface,1);
+    warning = new QLabel;
+    warning->setWordWrap(true);
+    warning->setTextFormat(Qt::PlainText);
+    warning->setObjectName("quiet");
+    warning->hide();
+    body->addWidget(warning);
+    auto viewport = new QHBoxLayout;
+    viewport->setSpacing(10);
+    monitor = new QWidget;
+    monitor->setAttribute(Qt::WA_StyledBackground);
+    monitor->setObjectName("panel");
+    monitor->setFixedWidth(164);
+    auto grid = new QVBoxLayout(monitor);
+    grid->setContentsMargins(14,16,14,16);
+    grid->setSpacing(3);
+    auto title = new QLabel("MODO GAMER");
+    title->setObjectName("tag");
+    grid->addWidget(title);
+    auto field = [grid](QString caption) {
+        grid->addSpacing(8);
+        auto key = new QLabel(caption);
+        key->setObjectName("small");
+        grid->addWidget(key);
+        auto value = new QLabel("—");
+        value->setTextFormat(Qt::PlainText);
+        value->setStyleSheet("font:600 15px 'Segoe UI';");
+        grid->addWidget(value);
+        return value;
+    };
+    liveFps = field("FPS de pantalla");
+    liveFps->setObjectName("liveFps");
+    liveFps->setStyleSheet("font:bold 29px 'Segoe UI'; color:#18b895;");
+    liveSize = field("Resolución");
+    liveBattery = field("Batería");
+    liveTemp = field("Temp. de batería");
+    liveLink = field("Conexión");
+    grid->addStretch();
+    liveProfile = field("Objetivo");
+    liveProfile->setStyleSheet("font:600 12px 'Segoe UI';");
+    monitor->hide();
+    viewport->addWidget(monitor);
+    viewport->addWidget(surface,1);
+    body->addLayout(viewport,1);
     auto info = new QLabel("Selecciona un dispositivo en Conexión.");
     info->setStyleSheet("color:#bbc8db;");
     info->setAlignment(Qt::AlignCenter);
@@ -133,6 +187,7 @@ void Home::buildStage() {
     watch->setInterval(200);
     connect(watch,&QTimer::timeout,this,[this] {
         dock();
+        if (!fps.isEmpty() && ++age > 25) { fps.clear(); updateStats(); }
         const auto mouse = QCursor::pos();
         if (mouse != previousMouse || controls->underMouse()) idle = 0;
         previousMouse = mouse;
@@ -140,11 +195,7 @@ void Home::buildStage() {
         if (active==Android && ticks++ % 150 == 0 && adb.state()==QProcess::NotRunning) {
             auto id = serial;
             adbCommand({"-s",id,"shell","dumpsys","battery"},[this,id](bool ok,QString s) {
-                auto m = QRegularExpression("level: *([0-9]+)").match(s);
-                if (ok && m.hasMatch() && active==Android && serial==id) {
-                    battery = m.captured(1)+" %";
-                    updateStats();
-                }
+                if (active==Android && serial==id) readBattery(ok ? s : QString());
             });
         }
     });
@@ -153,9 +204,19 @@ void Home::buildStage() {
 void Home::updateStats() {
     QStringList parts;
     if (!recordName.isEmpty()) parts << "● Grabación solicitada";
-    if (!battery.isEmpty()) parts << battery;
-    if (!dimensions.isEmpty()) parts << dimensions;
-    if (!fps.isEmpty()) parts << fps + " FPS";
+    if (!gaming->isChecked()) {
+        if (!battery.isEmpty()) parts << battery;
+        if (!dimensions.isEmpty()) parts << dimensions;
+        if (!fps.isEmpty()) parts << fps + " FPS";
+    }
+    auto known = [](const QString& value) {return value.isEmpty() ? QString("—") : value;};
+    liveBattery->setText(known(battery));
+    liveTemp->setText(known(temperature));
+    liveFps->setText(known(fps));
+    liveSize->setText(known(dimensions));
+    liveLink->setText(active==Apple ? "AirPlay" : serial.contains(':') ? "Wi-Fi" : "USB");
+    liveProfile->setText(QString("%1p · %2 FPS").arg(running.height).arg(running.fps) +
+                         (active==Android ? QString("\n%1 Mbps").arg(running.bitrate) : QString()));
     stats->setText(parts.join("    ·    "));
 }
 
@@ -164,6 +225,7 @@ void Home::setMini(bool on) {
     if (isFullScreen()) showNormal();
     if (on) previousGeometry = saveGeometry();
     mini = on;
+    showMetrics();
     rail->setVisible(!mini);
     stats->setVisible(!mini);
     controls->setVisible(!mini);
@@ -194,6 +256,15 @@ void Home::closeRenderer() {
 void Home::checkStage() {
     active = Android;
     go(Stage);
+    gaming->click();
+    readLog("INFO: Texture (D3D11VA): 1080x2400\nINFO: 5");
+    readLog("9 fps (+1 frames skipped)\n");
+    readBattery("level: 68\nscale: 100\ntemperature: 329");
+    if (!monitor->isVisible() || liveFps->text()!="59" || liveBattery->text()!="68 %" ||
+        dimensions!="1080x2400" || temperature.isEmpty()) {
+        QTimer::singleShot(0,this,[]{ QCoreApplication::exit(7); });
+        return;
+    }
     mirror.start(QCoreApplication::applicationFilePath(),{"--test-surface"});
     auto poll = new QTimer(this);
     connect(poll,&QTimer::timeout,this,[this,poll] {
@@ -213,3 +284,56 @@ void Home::checkStage() {
     QTimer::singleShot(15000,this,[]{ QCoreApplication::exit(5); });
 }
 #endif
+
+void Home::showMetrics() {
+    monitor->setVisible(gaming->isChecked() && !mini);
+    gaming->setVisible(!mini);
+    updateStats();
+}
+
+void Home::readBattery(const QString& output) {
+    auto number = [&](QString key,int fallback) {
+        auto m = QRegularExpression("(?m)^\\s*"+key+": *(-?[0-9]+)").match(output);
+        bool valid = false;
+        int value = m.captured(1).toInt(&valid);
+        return valid ? value : fallback;
+    };
+    int charge = vy_charge(number("level",-1),number("scale",100));
+    int temp = number("temperature",-999);
+    battery = charge<0 ? QString() : QString::number(charge)+" %";
+    temperature = vy_temp_valid(temp) ? QLocale().toString(temp/10.0,'f',1)+" °C" : QString();
+    updateStats();
+}
+
+void Home::readLog(const QByteArray& data) {
+    pendingLog.append(data);
+    auto lines = pendingLog.split('\n');
+    pendingLog = lines.takeLast().right(16384);
+    static const QRegularExpression size(
+        R"((?:Texture(?: \(D3D11VA\))?|Video size|New texture|Resizing texture)[^0-9\n]*(\d+x\d+))",
+        QRegularExpression::CaseInsensitiveOption);
+    for (const auto& bytes : lines) {
+        auto line = QString::fromUtf8(bytes);
+        if (active==Apple && line.contains("connection request from"))
+            appleStatus->setText("Solicitud recibida. Confirma el código en el dispositivo si se solicita.");
+        if (active!=Android) continue;
+        auto m = size.match(line);
+        if (m.hasMatch()) dimensions = m.captured(1);
+        int sample = vy_observed_fps(reinterpret_cast<const unsigned char*>(bytes.constData()),size_t(bytes.size()));
+        if (sample>=0) {
+            fps = QString::number(sample);
+            age = 0;
+        }
+        if (line.contains("INJECT_EVENTS") || line.contains("Could not inject",Qt::CaseInsensitive))
+            diagnosis = "Android rechazó una entrada. Revisa Depuración USB (Ajustes de seguridad) en MIUI o prueba UHID al reconectar.";
+        if (line.contains("uhid",Qt::CaseInsensitive) &&
+            (line.contains("error",Qt::CaseInsensitive) || line.contains("failed",Qt::CaseInsensitive)))
+            diagnosis = "No se pudo iniciar UHID. Prueba el método Estándar y revisa los permisos de control del teléfono.";
+    }
+    if (!diagnosis.isEmpty()) {
+        warning->setText(diagnosis);
+        warning->show();
+        usbStatus->setText(diagnosis);
+    }
+    updateStats();
+}

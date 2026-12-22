@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.3.1 · Modo Gamer y control de Android
+
+- Panel de métricas a la izquierda con Ctrl+G, independiente del perfil de calidad.
+- Selección de entrada estándar o UHID y mensajes de ayuda para MIUI.
+- Perfiles, cálculo de carga y lectura de FPS en el núcleo Rust.
+
 ## 0.3.0 · Visor integrado experimental
 
 - Nueva navegación, temas y perfiles con cálculo de dimensiones y bitrate en Rust.

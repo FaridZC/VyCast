@@ -1,10 +1,21 @@
-# VyCast 0.3 · Windows x64
+# VyCast 0.3.1 · Windows x64
 
 Duplica un Android por USB o un iPhone/iPad por AirPlay. Graba la sesión en el PC. El inicio permite elegir el dispositivo, abrir grabaciones y configurar la calidad. El visor experimental integra el receptor en Pantalla. Si la imagen o el teclado fallan, desactiva **Integrar la duplicación** en Configuración y vuelve a conectar.
 
 **Versión de prueba.** La integración necesita validación en dispositivos físicos. La demo es 1920 × 1080 a 60 FPS. La resolución y la frecuencia reales del móvil dependen de su pantalla, codificador, contenido, red y PC. La app no genera fotogramas artificiales.
 
 ![Vista de inicio de VyCast 0.3 en modo oscuro](docs/inicio-03.png)
+
+## 0.3.1 · Panel Gamer y control Android
+
+Pulsa **Gamer** en Pantalla o **Ctrl+G** con el foco en VyCast para mostrar las métricas a la izquierda sin cambiar la calidad. El perfil Gaming lo activa al conectar. Los FPS corresponden a fotogramas mostrados por scrcpy, no al contador interno del juego. El panel separa el objetivo y los datos observados. El guion indica falta de datos. La temperatura es la de la batería. En modo flotante se oculta el panel.
+
+### Si tu Redmi muestra imagen pero no responde
+
+1. Comprueba **Configuración → Controlar Android con teclado y ratón**. En Android usa primero **Estándar · SDK**.
+2. En algunas versiones de MIUI existe **Depuración USB (Ajustes de seguridad)** además de la depuración normal. Permite simular entradas desde un PC autorizado. Si decides conceder ese permiso en tu equipo de confianza, reinicia el móvil tras activarlo. Desactívalo cuando ya no lo necesites. [Guía de scrcpy](https://github.com/Genymobile/scrcpy/blob/v5.1/FAQ.md#mouse-and-keyboard-do-not-work).
+3. También puedes finalizar la sesión y elegir **Teclado y ratón físicos · UHID** en Android antes de duplicar. Requiere compatibilidad del sistema. Alt izquierdo libera el puntero. Si falla, vuelve a Estándar.
+4. Desactiva temporalmente la integración de ventanas y repite la prueba para distinguir un fallo de foco de un permiso del móvil. No hace falta modificar un teléfono que ya funciona.
 
 ## Novedades de la prueba 0.3
 
